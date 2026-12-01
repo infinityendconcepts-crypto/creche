@@ -164,4 +164,37 @@ live-kidz/
 - Email, push delivery and card payments are simulated; in-app notifications are live.
 - The database is SQLite and seeded for one tenant/centre.
 - Game media uses emoji and Web Audio rather than licensed artwork or recordings.
-- No production deployment hardening is included; set `LIVEKIDZ_SECRET` and use a production WSGI server before real use.
+- Production runs Gunicorn behind nginx; set `LIVEKIDZ_SECRET` in `/etc/livekidz/livekidz.env` before real use.
+
+## Production deployment
+
+Live Kidz runs on a DigitalOcean Droplet at:
+
+- <https://creche.infinityendconcepts.co.za>
+- <https://www.creche.infinityendconcepts.co.za>
+
+The `http://` addresses and the bare IP redirect to the canonical HTTPS domain.
+
+| Piece | Location |
+| --- | --- |
+| Source (GitHub) | <https://github.com/infinityendconcepts-crypto/creche> |
+| App directory | `/opt/live-kidz` |
+| Python env | `/opt/live-kidz/.venv` |
+| Database / uploads | `/opt/live-kidz/livekidz.db`, `/opt/live-kidz/uploads/videos` |
+| Secret | `/etc/livekidz/livekidz.env` (`LIVEKIDZ_SECRET`) |
+| Gunicorn | `127.0.0.1:8000`, systemd unit `livekidz` |
+| nginx site | `/etc/nginx/sites-available/livekidz` |
+| TLS | Certbot, auto-renewing |
+
+Redeploy after a code change:
+
+```bash
+cd /opt/live-kidz
+git pull
+.venv/bin/pip install -r requirements.txt
+chown -R www-data:www-data /opt/live-kidz
+systemctl restart livekidz
+curl -fsS http://127.0.0.1:8000/healthz
+```
+
+Deployment templates are kept in `deploy/` (`livekidz.service`, `nginx-livekidz.conf`). Database and uploaded videos are runtime data and are not committed to Git.
