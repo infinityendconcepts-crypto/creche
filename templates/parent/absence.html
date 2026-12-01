@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Absence notice{% endblock %}
+{% block page_title %}Absence notice{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Report an absence</h2><p>Let the teaching team know if your child will be away. Notices are private to staff.</p></div><a class="btn btn-ghost" href="{{ url_for('parent_home') }}">Back home</a></div>
+
+<div class="grid grid-2-1">
+  <div class="card">
+    <div class="card-head"><h2>Recent notices</h2></div>
+    {% for n in notices %}
+    <div class="list-row">
+      <span class="tile-icon sun">✉️</span>
+      <span class="grow"><strong>{{ n.first_name }} · {{ n.day|shortdate }}</strong><small>{{ n.reason }}</small></span>
+      <span class="badge badge-ok">{{ n.status }}</span>
+    </div>
+    {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">📭</span><strong>No notices yet</strong><p>Submit one below if your child will be away.</p></div>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>New notice</h2></div>
+    <form method="post" action="{{ url_for('submit_absence') }}">
+      <div class="field"><label>Child</label>
+        <select class="select" name="child_id" required>{% for c in children %}<option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}</select>
+      </div>
+      <div class="field"><label>Date</label><input class="input" type="date" name="day" value="{{ today }}" required></div>
+      <div class="field"><label>Reason</label><textarea class="textarea" name="reason" placeholder="e.g. Fever — staying home to rest" required></textarea></div>
+      <button class="btn btn-block" type="submit" style="margin-top:12px">Send notice</button>
+    </form>
+    <p class="form-note" style="margin-top:8px">The register is updated and your child’s teacher is notified.</p>
+  </div>
+</div>
+{% endblock %}

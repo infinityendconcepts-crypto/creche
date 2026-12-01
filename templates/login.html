@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block auth_content %}
+<div class="auth">
+  <section class="auth-brand">
+    <div class="auth-art" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+    <a class="brand" href="{{ url_for('login') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#FFD166"/><circle cx="16" cy="21" r="3.2" fill="#1F2937"/><circle cx="32" cy="21" r="3.2" fill="#1F2937"/><path d="M15 30c3.5 4 14.5 4 18 0" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text"><strong>Live Kidz</strong><small>Little Steps. Big Discoveries.</small></span>
+    </a>
+
+    <div class="auth-copy">
+      <p class="eyebrow" style="color:#d8ccff">Crèche management system</p>
+      <h1>One warm place for care, learning and connection.</h1>
+      <p>Daily registers, learning modules, observations, family messaging, fees and 24 playful games — built for the people who look after little ones.</p>
+      <div class="auth-features">
+        <div class="auth-feature"><span>✅</span><span>Live attendance, pick-up checks and daily care notes</span></div>
+        <div class="auth-feature"><span>📚</span><span>Curriculum modules with parent checklists</span></div>
+        <div class="auth-feature"><span>🌱</span><span>Private development portfolios, released with care</span></div>
+        <div class="auth-feature"><span>🎮</span><span>24 ad-free games in an adult-launched play mode</span></div>
+      </div>
+    </div>
+
+    <p class="auth-quote">“A mobile-first, colourful platform connecting families, educators and administrators.”<br>— Live Kidz specification v1.0</p>
+
+    <svg class="auth-mascot" viewBox="0 0 160 160" aria-hidden="true">
+      <ellipse cx="80" cy="142" rx="52" ry="9" fill="#3c2478" opacity=".35"/>
+      <circle cx="42" cy="62" r="20" fill="#f4b942"/><circle cx="118" cy="62" r="20" fill="#f4b942"/>
+      <circle cx="42" cy="62" r="11" fill="#ffdf8a"/><circle cx="118" cy="62" r="11" fill="#ffdf8a"/>
+      <circle cx="80" cy="86" r="54" fill="#FFD166"/>
+      <ellipse cx="80" cy="103" rx="26" ry="20" fill="#ffe3a0"/>
+      <circle cx="62" cy="80" r="5.5" fill="#1F2937"/><circle cx="98" cy="80" r="5.5" fill="#1F2937"/>
+      <circle cx="63.5" cy="78.5" r="1.8" fill="#fff"/><circle cx="99.5" cy="78.5" r="1.8" fill="#fff"/>
+      <ellipse cx="80" cy="97" rx="8" ry="6" fill="#1F2937"/>
+      <path d="M70 108c5 5 15 5 20 0" stroke="#1F2937" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <circle cx="48" cy="99" r="8" fill="#FF826E" opacity=".5"/><circle cx="112" cy="99" r="8" fill="#FF826E" opacity=".5"/>
+      <path d="M80 32l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#FF826E"/>
+    </svg>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <p class="eyebrow">Welcome back</p>
+      <h2>Sign in to Live Kidz</h2>
+      <p>Use your centre email. Staff accounts support MFA in production.</p>
+
+      <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="username" required placeholder="you@littlestars.co.za" value="{{ request.form.get('email','') }}">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <button class="btn btn-block btn-lg" type="submit">Sign in securely</button>
+      </form>
+
+      <div class="auth-divider">or explore a demo role</div>
+      <div class="demo-grid">
+        {% for d in demo %}
+        <form method="post" action="{{ url_for('demo_login') }}">
+          <input type="hidden" name="email" value="{{ d.email }}">
+          <button class="demo-btn" type="submit" style="width:100%">
+            <span class="demo-emoji" aria-hidden="true">{{ '🛰️' if d.role == 'platform_admin' else ('🏫' if d.role == 'centre_admin' else ('👩‍🏫' if d.role == 'teacher' else '👨‍👩‍👧')) }}</span>
+            <span>{{ d.first_name }} {{ d.last_name }}<small>{{ role_labels[d.role] }}</small></span>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+      <p class="auth-foot">Demo password for every account: <code>{{ password }}</code><br>This prototype stores data locally and is not for real child records.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

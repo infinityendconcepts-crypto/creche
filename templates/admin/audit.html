@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Audit log</h2><p>Attributed record of sensitive actions. Permanent deletion is never silent.</p></div><a class="btn btn-ghost" href="{{ url_for('admin_settings') }}">Settings</a></div>
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="small muted nowrap">{{ e.created_at|shortdate }} {{ e.created_at|clock }}</td>
+          <td>{% if e.first_name %}<strong>{{ e.first_name }} {{ e.last_name }}</strong><br><small class="muted">{{ role_labels[e.role] }}</small>{% else %}<span class="muted">System</span>{% endif %}</td>
+          <td><span class="badge badge-muted">{{ e.action }}</span></td>
+          <td class="small">{{ e.entity or '—' }}{% if e.entity_id %} #{{ e.entity_id }}{% endif %}</td>
+          <td class="small muted">{{ e.detail or '—' }}</td>
+        </tr>
+        {% else %}<tr><td colspan="5"><div class="empty" style="padding:20px">No audit events yet.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

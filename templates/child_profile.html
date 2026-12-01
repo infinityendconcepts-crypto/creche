@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% block title %}{{ child.first_name }} {{ child.last_name }}{% endblock %}
+{% block page_title %}Child profile{% endblock %}
+{% block content %}
+{% set is_staff = user.role in ('centre_admin','teacher','platform_admin') %}
+<div class="card" style="margin-bottom:18px">
+  <div class="row-between">
+    <div class="child-card">
+      <span class="child-avatar {{ 'teal' if child.gender == 'M' else 'coral' }}" style="width:72px;height:72px;font-size:2rem;flex-basis:72px">{{ '👦' if child.gender == 'M' else '👧' }}</span>
+      <div>
+        <div class="row" style="gap:8px">
+          <h2 style="font-size:1.4rem">{{ child.first_name }} {{ child.last_name }}</h2>
+          <span class="badge {{ 'badge-ok' if child.status == 'active' else 'badge-muted' }}">{{ child.status }}</span>
+        </div>
+        <p class="muted small">{{ child.class_name or 'Unassigned' }} · {{ child.age_group }} · {{ child.dob|age }} old · born {{ child.dob|shortdate }}</p>
+        <div class="row" style="margin-top:6px">
+          {% if child.allergies %}<span class="badge badge-coral">⚠ {{ child.allergies }}</span>{% endif %}
+          {% if child.medical_notes %}<span class="badge badge-sun">Care plan</span>{% endif %}
+          <span class="badge {{ 'badge-ok' if child.photo_consent else 'badge-muted' }}">{{ 'Photo consent' if child.photo_consent else 'No photo consent' }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-head-actions">
+      {% if user.role == 'parent' %}
+      <a class="btn btn-sun" href="{{ url_for('launch_play', child_id=child.id) }}">🎈 Launch play mode</a>
+      <a class="btn btn-ghost" href="{{ url_for('child_timeline', child_id=child.id) }}">Daily timeline</a>
+      {% else %}
+      <a class="btn btn-ghost" href="{{ url_for('child_progress', child_id=child.id) }}">Progress report</a>
+      <a class="btn" href="{{ url_for('attendance_board', class=child.classroom_id) }}">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div data-tabs>
+  <nav class="tabs" aria-label="Child profile sections">
+    <a class="tab active" href="#" data-tab="overview">Overview</a>
+    <a class="tab" href="#" data-tab="attendance">Attendance</a>
+    <a class="tab" href="#" data-tab="learning">Learning & observations</a>
+    <a class="tab" href="#" data-tab="care">Daily care</a>
+    <a class="tab" href="#" data-tab="health">🩺 Health</a>
+    {% if is_staff or user.role == 'parent' %}<a class="tab" href="#" data-tab="finance">Fees</a>{% endif %}
+    <a class="tab" href="#" data-tab="safety">Safety & consent</a>
+  </nav>
+
+  <section data-panel="overview">
+    <div class="grid grid-2-1">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h2>Recent observations</h2><span class="badge">{{ observations|length }}</span></div>
+          {% if observations %}
+          <div class="timeline">
+            {% for o in observations[:6] %}
+            <div class="tl-item">
+              <span class="tl-icon">{{ '🗣️' if o.domain == 'Language' else ('🔢' if o.domain == 'Numeracy' else ('🤸' if o.domain == 'Motor' else ('💛' if o.domain == 'Social-emotional' else '🎨'))) }}</span>
+              <div class="tl-body">
+                <strong>{{ o.milestone }}</strong>
+                <p>{{ o.domain }} · {{ o.note }}</p>
+                <span class="tl-time">{{ o.observed_on|shortdate }}{% if is_staff %} · {{ o.teacher }}{% endif %}
+                  {% if is_staff %}<span class="badge {{ 'badge-ok' if o.status == 'released' else 'badge-sun' }}">{{ o.status }}</span>{% endif %}
+                </span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty" style="padding:20px"><span class="empty-emoji">🌱</span><strong>No observations yet</strong><p>Observations appear here once a teacher records and releases them.</p></div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Assigned games</h2><a class="link-btn" href="{{ url_for('games_catalogue') if is_staff else url_for('parent_learning') }}">Game library</a></div>
+          {% if games %}
+          <div class="list">
+            {% for g in games %}
+            <div class="list-row">
+              <span class="tile-icon sun">{{ g.emoji }}</span>
+              <span class="grow"><strong>{{ g.title }}</strong><small>{{ g.difficulty }} · due {{ g.due_at|shortdate if g.due_at else 'any time' }}</small></span>
+              <span class="badge badge-teal">{{ g.code }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}<p class="muted small">No games assigned yet.</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h2>Guardians</h2></div>
+          {% for g in guardians %}
+          <div class="list-row">
+            <span class="avatar avatar-sm">{{ g.first_name|initials(g.last_name) }}</span>
+            <span class="grow"><strong>{{ g.first_name }} {{ g.last_name }}</strong><small>{{ g.relationship }} · {{ g.email }}</small></span>
+            <span class="badge {{ 'badge-ok' if g.verified else 'badge-warn' }}">{{ 'Verified' if g.verified else 'Unverified' }}</span>
+          </div>
+          {% else %}<p class="muted small">No guardian linked yet.</p>{% endfor %}
+          {% if user.role == 'centre_admin' %}
+          <form class="inline-form" method="post" action="{{ url_for('admin_link_guardian', child_id=child.id) }}" style="margin-top:10px">
+            <div class="field"><label for="gemail">Link guardian by email</label><input class="input" id="gemail" name="email" type="email" placeholder="parent@example.com" required></div>
+            <div class="field" style="max-width:120px"><label for="rel">Relationship</label><input class="input" id="rel" name="relationship" value="Guardian"></div>
+            <button class="btn btn-sm" type="submit">Link</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Care & safety</h2></div>
+          <p class="small"><strong>Allergies</strong><br><span class="muted">{{ child.allergies or 'None recorded' }}</span></p>
+          <div class="divider"></div>
+          <p class="small"><strong>Medical notes</strong><br><span class="muted">{{ child.medical_notes or 'None recorded' }}</span></p>
+          <div class="divider"></div>
+          <p class="small"><strong>Emergency contact</strong><br><span class="muted">{{ child.emergency_contact or 'Not provided' }}</span></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Authorised pick-up</h2></div>
+          {% for p in pickups %}
+          <div class="list-row">
+            <span class="tile-icon">{{ '🟢' if p.is_authorised else '🔴' }}</span>
+            <span class="grow"><strong>{{ p.name }}</strong><small>{{ p.relationship }} · {{ p.phone }}</small></span>
+            <span class="badge {{ 'badge-ok' if p.is_authorised else 'badge-danger' }}">{{ 'Authorised' if p.is_authorised else 'Blocked' }}</span>
+          </div>
+          {% else %}<p class="muted small">No pick-up list captured.</p>{% endfor %}
+          <p class="form-note" style="margin-top:8px">Staff always verify identity; expiring codes supplement, never replace, checks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-panel="attendance" hidden>
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Attendance history</h2><p class="muted">Last 10 recorded days</p></div></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Day</th><th>Status</th><th>Check in</th><th>Check out</th><th>Recorded by</th><th>Notes</th></tr></thead>
+          <tbody>
+            {% for a in attendance %}
+            <tr>
+              <td><strong>{{ a.day|nice_day }}</strong></td>
+              <td><span class="badge {{ 'badge-ok' if a.status in ('present','collected') else ('badge-warn' if a.status == 'late' else ('badge-danger' if a.status == 'absent' else 'badge-muted')) }}">{{ a.status }}</span></td>
+              <td>{{ a.check_in or '—' }}</td>
+              <td>{{ a.check_out or '—' }}</td>
+              <td class="muted small">{{ a.recorded_by or '—' }}</td>
+              <td class="muted small">{{ a.notes or '' }}</td>
+            </tr>
+            {% else %}<tr><td colspan="6"><div class="empty" style="padding:20px">No attendance yet.</div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section data-panel="learning" hidden>
+    <div class="grid grid-2-1">
+      <div class="card">
+        <div class="card-head"><h2>Development portfolio</h2><a class="link-btn" href="{{ url_for('child_progress', child_id=child.id) }}">Full report</a></div>
+        {% for domain in domains %}
+        {% set items = observations|selectattr('domain','equalto',domain)|list %}
+        {% set latest = items|last if items else none %}
+        {% set score = {'not_yet':25,'emerging':50,'developing':75,'demonstrated':100}.get(latest.level, 0) if latest else 0 %}
+        <div class="meter-row" style="margin-bottom:10px">
+          <span class="label">{{ domain }}</span>
+          <span class="progress {{ 'teal' if domain == 'Numeracy' else ('sun' if domain == 'Creative' else '') }}"><span style="width:{{ score }}%"></span></span>
+          <span class="value">{{ levels[latest.level].split(' ')[0] if latest else '—' }}</span>
+        </div>
+        {% endfor %}
+        <p class="form-note" style="margin-top:12px">Milestones: {{ level_order|join(' → ') }}. No rankings or automated diagnoses.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Observation notes</h2></div>
+        <div class="list">
+          {% for o in observations %}
+          <div class="list-row">
+            <span class="grow"><strong>{{ o.milestone }}</strong><small>{{ o.domain }} · {{ o.observed_on|shortdate }} · {{ o.teacher }}</small></span>
+            <span class="badge {{ 'badge-ok' if o.level == 'demonstrated' else ('badge-teal' if o.level == 'developing' else 'badge-sun') }}">{{ levels[o.level] }}</span>
+          </div>
+          {% else %}<p class="muted small">Nothing released yet.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-panel="care" hidden>
+    <div class="card">
+      <div class="card-head"><h2>Daily care log</h2><span class="badge badge-muted">Most recent first</span></div>
+      {% if care %}
+      <div class="timeline">
+        {% for c in care %}
+        <div class="tl-item">
+          <span class="tl-icon">{{ '🍎' if c.entry_type == 'Meal' else ('😴' if c.entry_type == 'Nap' else ('📚' if c.entry_type == 'Learning' else '📝')) }}</span>
+          <div class="tl-body"><strong>{{ c.entry_type }}</strong><p>{{ c.detail }}</p><span class="tl-time">{{ c.day|nice_day }} · {{ c.logged_at|clock }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty" style="padding:20px"><span class="empty-emoji">🍎</span><strong>No care entries yet</strong><p>Meals, naps and notes will appear here.</p></div>{% endif %}
+    </div>
+  </section>
+
+  <section data-panel="health" hidden>
+    <div class="grid grid-2-1">
+      <div class="card">
+        <div class="card-head"><div><h2>Health sessions</h2><p class="muted">Illness, allergy and medication notes</p></div><span class="badge badge-teal">{{ health_sessions|length }}</span></div>
+        {% for h in health_sessions %}
+        <div class="list-row" style="align-items:flex-start">
+          <span class="tile-icon {{ 'coral' if h.severity == 'severe' else ('sun' if h.severity == 'moderate' else 'teal') }}">{{ '🌡️' if h.session_type == 'illness' else ('⚠️' if h.session_type == 'allergy' else '💊') }}</span>
+          <span class="grow"><strong>{{ h.title }}</strong><small>{{ health_types.get(h.session_type, h.session_type) }} · {{ h.day|shortdate }} · {{ h.severity }}{% if h.recorded_name %} · {{ h.recorded_name }}{% endif %}</small>
+            {% if h.symptoms %}<small>{{ h.symptoms }}</small>{% endif %}
+            {% if h.action_taken %}<small class="muted">Action: {{ h.action_taken }}</small>{% endif %}
+            {% if h.resolution %}<small class="muted">Outcome: {{ h.resolution }}</small>{% endif %}
+          </span>
+          <span class="badge {{ 'badge-ok' if h.status == 'resolved' else ('badge-warn' if h.status == 'monitoring' else 'badge-teal') }}">{{ health_statuses.get(h.status, h.status) }}</span>
+        </div>
+        {% else %}
+        <div class="empty" style="padding:20px"><span class="empty-emoji">🌈</span><strong>No health sessions</strong><p>Nothing logged for this child yet.</p></div>
+        {% endfor %}
+      </div>
+      {% if is_staff %}
+      <div class="card">
+        <div class="card-head"><h2>Log a session</h2></div>
+        <form method="post" action="{{ url_for('log_health_session') }}">
+          <input type="hidden" name="child_id" value="{{ child.id }}">
+          <input type="hidden" name="day" value="{{ today }}">
+          <div class="field"><label>Type</label><select class="select" name="session_type">{% for value, label in health_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="field"><label>What did you notice?</label><input class="input" name="title" placeholder="e.g. Fever at lunch" required></div>
+          <div class="field"><label>Symptoms</label><textarea class="textarea" name="symptoms" placeholder="Observed signs"></textarea></div>
+          <div class="form-grid">
+            <div class="field"><label>Severity</label><select class="select" name="severity"><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></div>
+            <div class="field"><label>Temperature</label><input class="input" name="temperature" placeholder="e.g. 38°C"></div>
+          </div>
+          <div class="field"><label>Action taken</label><input class="input" name="action_taken" placeholder="Rest, first aid, guardian called"></div>
+          <div class="field"><label>Medication</label><input class="input" name="medication" placeholder="None, or name and time"></div>
+          <label class="check"><input type="checkbox" name="notify_guardians" value="1" checked> Notify guardians</label>
+          <button class="btn btn-teal btn-sm" type="submit" style="margin-top:10px">Save session</button>
+        </form>
+        <p class="form-note" style="margin-top:10px"><a class="link-btn" href="{{ url_for('health_board') }}">Open the full health log →</a></p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section data-panel="finance" hidden>
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Invoices</h2><p class="muted">Hosted payments only — card details are never stored.</p></div></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Period</th><th>Description</th><th class="num">Amount</th><th>Due</th><th>Status</th>{% if user.role == 'parent' %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for i in invoices %}
+            <tr>
+              <td><strong>{{ i.period }}</strong></td>
+              <td class="muted small">{{ i.description }}</td>
+              <td class="num">{{ i.amount_cents|money }}</td>
+              <td>{{ i.due_date|shortdate }}</td>
+              <td><span class="badge {{ 'badge-ok' if i.status == 'paid' else ('badge-danger' if i.status == 'overdue' else 'badge-warn') }}">{{ i.status }}</span></td>
+              {% if user.role == 'parent' %}
+              <td class="actions">
+                {% if i.status != 'paid' %}
+                <form method="post" action="{{ url_for('parent_pay_invoice', invoice_id=i.id) }}"><button class="btn btn-sm" type="submit">Pay now</button></form>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}<tr><td colspan="6"><div class="empty" style="padding:20px">No invoices yet.</div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section data-panel="safety" hidden>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Consent</h2></div>
+        {% for c in consents %}
+        <div class="list-row">
+          <span class="grow"><strong>{{ c.consent_type }}</strong><small>Updated {{ c.updated_at|shortdate }}</small></span>
+          {% if user.role == 'parent' %}
+          <form method="post" action="{{ url_for('update_consent', child_id=child.id) }}">
+            <input type="hidden" name="consent_type" value="{{ c.consent_type }}">
+            <input type="hidden" name="granted" value="{{ 0 if c.granted else 1 }}">
+            <button class="btn btn-sm {{ 'btn-ghost' if c.granted else 'btn-soft' }}" type="submit">{{ 'Withdraw' if c.granted else 'Grant' }}</button>
+          </form>
+          {% else %}
+          <span class="badge {{ 'badge-ok' if c.granted else 'badge-muted' }}">{{ 'Granted' if c.granted else 'Not granted' }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Incident reports</h2></div>
+        {% for i in incidents %}
+        <div class="list-row">
+          <span class="tile-icon {{ 'coral' if i.severity != 'minor' else 'sun' }}">📋</span>
+          <span class="grow"><strong>{{ i.incident_type }}</strong><small>{{ i.day|shortdate }} · {{ i.description[:90] }}</small></span>
+          <span class="badge {{ 'badge-ok' if i.guardian_ack_at else 'badge-warn' }}">{{ 'Acknowledged' if i.guardian_ack_at else 'Open' }}</span>
+        </div>
+        {% else %}<p class="muted small">No incidents recorded.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if user.role == 'centre_admin' %}
+<details class="card" style="margin-top:18px">
+  <summary style="cursor:pointer;font-weight:800">✏️ Edit child profile</summary>
+  <form method="post" action="{{ url_for('admin_update_child', child_id=child.id) }}" style="margin-top:16px">
+    <div class="form-grid">
+      <div class="field"><label>First name</label><input class="input" name="first_name" value="{{ child.first_name }}" required></div>
+      <div class="field"><label>Surname</label><input class="input" name="last_name" value="{{ child.last_name }}" required></div>
+      <div class="field"><label>Date of birth</label><input class="input" type="date" name="dob" value="{{ child.dob }}" required></div>
+      <div class="field"><label>Class</label>
+        <select class="select" name="classroom_id">
+          {% for cl in classes %}<option value="{{ cl.id }}" {% if cl.id == child.classroom_id %}selected{% endif %}>{{ cl.name }} · {{ cl.age_group }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>Status</label><select class="select" name="status"><option value="active" {% if child.status == 'active' %}selected{% endif %}>Active</option><option value="archived" {% if child.status == 'archived' %}selected{% endif %}>Archived</option></select></div>
+      <div class="field"><label>Emergency contact</label><input class="input" name="emergency_contact" value="{{ child.emergency_contact }}"></div>
+      <div class="field full"><label>Allergies</label><input class="input" name="allergies" value="{{ child.allergies }}"></div>
+      <div class="field full"><label>Medical notes</label><textarea class="textarea" name="medical_notes">{{ child.medical_notes }}</textarea></div>
+      <label class="check full"><input type="checkbox" name="photo_consent" {% if child.photo_consent %}checked{% endif %}> Photo & media consent on file</label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" type="submit">Save changes</button>
+    </div>
+  </form>
+  <form method="post" action="{{ url_for('admin_archive_child', child_id=child.id) }}" data-confirm="Archive this child record? Historical records are retained." style="margin-top:10px">
+    <button class="btn btn-danger btn-sm" type="submit">Archive record</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

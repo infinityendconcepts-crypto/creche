@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5638A5">
+  <title>{% block title %}Live Kidz{% endblock %} · Live Kidz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%235638A5'/><text x='50' y='68' font-size='56' text-anchor='middle'>🐣</text></svg>">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to content</a>
+
+{% if user %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-label="Live Kidz mascot">
+          <rect width="48" height="48" rx="15" fill="#FFD166"/>
+          <circle cx="16" cy="21" r="3.2" fill="#1F2937"/>
+          <circle cx="32" cy="21" r="3.2" fill="#1F2937"/>
+          <path d="M15 30c3.5 4 14.5 4 18 0" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="10" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+          <circle cx="38" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>Live Kidz</strong><small>Little Steps. Big Discoveries.</small></span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      {% for label, endpoint, icon, key in nav_items %}
+      <a href="{{ url_for(endpoint) }}" class="nav-link {% if request.endpoint == key or (key == 'admin_children' and request.endpoint == 'child_profile') %}active{% endif %}">
+        <span class="nav-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+      {% if user.role in ('parent','teacher','centre_admin') %}
+      <a class="play-shortcut" href="{{ url_for('parent_children') if user.role == 'parent' else url_for('teacher_classes') }}">
+        <span aria-hidden="true">🎈</span>
+        <span><strong>Child play mode</strong><small>Adult-launched, safe & ad-free</small></span>
+      </a>
+      {% endif %}
+      <div class="user-chip">
+        <span class="avatar avatar-sm">{{ user.first_name|initials(user.last_name) }}</span>
+        <span class="user-chip-text">
+          <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+          <small>{{ role_labels[user.role] }}</small>
+        </span>
+        <a class="icon-btn" href="{{ url_for('logout') }}" title="Sign out" aria-label="Sign out"><span aria-hidden="true">🚪</span></a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-label="Open navigation" aria-expanded="false">☰</button>
+      <div class="topbar-title">
+        <p class="eyebrow">{{ centre.name if centre else 'Live Kidz platform' }}</p>
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <form class="topsearch" action="{{ url_for('search') }}" method="get" role="search">
+        <span aria-hidden="true">🔎</span>
+        <input type="search" name="q" placeholder="Search children, modules…" aria-label="Search" value="{{ request.args.get('q','') if request.endpoint == 'search' else '' }}">
+      </form>
+      <a class="icon-btn bell" href="{{ url_for('notifications') }}" aria-label="Notifications{% if unread %}, {{ unread }} unread{% endif %}">
+        🔔{% if unread %}<span class="bell-dot">{{ unread }}</span>{% endif %}
+      </a>
+      <span class="avatar topbar-avatar" title="{{ user.first_name }} {{ user.last_name }}">{{ user.first_name|initials(user.last_name) }}</span>
+    </header>
+
+    <main id="main" class="main">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span aria-hidden="true">{{ '✅' if category == 'success' else ('⚠️' if category == 'error' else 'ℹ️') }}</span>
+            <p>{{ message }}</p>
+            <button type="button" class="flash-close" data-dismiss aria-label="Dismiss">×</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="scrim" data-scrim hidden></div>
+{% else %}
+<main id="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flashes auth-flashes" role="status">
+      {% for category, message in messages %}
+      <div class="flash flash-{{ category }}"><span aria-hidden="true">ℹ️</span><p>{{ message }}</p></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+  {% block auth_content %}{% endblock %}
+</main>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

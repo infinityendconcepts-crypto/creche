@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Health & safety{% endblock %}
+{% block page_title %}Health & safety{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Health sessions</h2>
+    <p>Log illness, allergies, injuries and medication. Guardians are notified when you choose to, and always for severe cases.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('attendance_board') }}">← Back to register</a>
+</div>
+
+<div class="row" style="margin-bottom:14px">
+  <span class="pill">🩺 {{ counts.open }} open / monitoring</span>
+  <span class="pill">📝 {{ counts.today }} logged today</span>
+  <span class="pill">⚠️ {{ counts.allergy }} allergy records</span>
+</div>
+
+<div class="row" style="margin-bottom:16px">
+  <a class="pill {{ 'active' if not selected }}" href="{{ url_for('health_board') }}">All classes</a>
+  {% for c in classes %}
+  <a class="pill {{ 'active' if selected == c.id }}" href="{{ url_for('health_board', class=c.id) }}">{{ c.name }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>Log a health session</h2><p class="muted">Private clinical note for staff and the child's guardians.</p></div><span class="badge badge-teal">New</span></div>
+      <form method="post" action="{{ url_for('log_health_session') }}">
+        <input type="hidden" name="day" value="{{ today_ }}">
+        <div class="form-grid">
+          <div class="field"><label for="hchild">Child</label>
+            <select class="select" id="hchild" name="child_id" required>
+              <option value="">Choose a child…</option>
+              {% for c in children %}
+              <option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }}{% if c.allergies %} · ⚠ {{ c.allergies }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field"><label for="htype">Type</label>
+            <select class="select" id="htype" name="session_type">
+              {% for value, label in health_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field full"><label for="htitle">What did you notice?</label><input class="input" id="htitle" name="title" placeholder="e.g. Fever and coughing at morning circle" required></div>
+          <div class="field full"><label for="hsymptoms">Symptoms / signs</label><textarea class="textarea" id="hsymptoms" name="symptoms" placeholder="Observed symptoms, when they started, how the child seemed"></textarea></div>
+          <div class="field"><label for="hseverity">Severity</label>
+            <select class="select" id="hseverity" name="severity"><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select>
+          </div>
+          <div class="field"><label for="htemp">Temperature (optional)</label><input class="input" id="htemp" name="temperature" placeholder="e.g. 38.2°C"></div>
+          <div class="field"><label for="haction">Action taken</label><input class="input" id="haction" name="action_taken" placeholder="Rest, first aid, called guardian…"></div>
+          <div class="field"><label for="hmed">Medication given</label><input class="input" id="hmed" name="medication" placeholder="None, or name and time"></div>
+          <label class="check full"><input type="checkbox" name="notify_guardians" value="1" checked> Notify the child's guardians in the portal</label>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn btn-teal" type="submit">Save health session</button><span class="form-note">Severe cases always notify guardians.</span></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Open & monitoring</h2><p class="muted">Children who need a follow-up today</p></div><span class="badge badge-coral">{{ open_sessions|length }}</span></div>
+      {% for h in open_sessions %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon {{ 'coral' if h.severity == 'severe' else ('sun' if h.severity == 'moderate' else 'teal') }}">{{ '🌡️' if h.session_type == 'illness' else ('⚠️' if h.session_type == 'allergy' else ('🩹' if h.session_type == 'injury' else '💊')) }}</span>
+        <span class="grow">
+          <strong>{{ h.first_name }} {{ h.last_name }} · {{ h.title }}</strong>
+          <small>{{ health_types.get(h.session_type, h.session_type) }} · {{ h.severity }} · {{ h.day|nice_day }}{% if h.temperature %} · {{ h.temperature }}{% endif %}</small>
+          {% if h.symptoms %}<small>{{ h.symptoms }}</small>{% endif %}
+          {% if h.action_taken %}<small class="muted">Action: {{ h.action_taken }}</small>{% endif %}
+          <small class="muted">Logged by {{ h.recorded_name or 'staff' }} · {{ 'Guardian notified' if h.guardian_notified else 'No guardian notice yet' }}</small>
+        </span>
+        <form method="post" action="{{ url_for('resolve_health_session', session_id=h.id) }}" class="inline-form">
+          <select class="select" name="status" aria-label="Update status for {{ h.first_name }}">
+            <option value="monitoring" {% if h.status == 'monitoring' %}selected{% endif %}>Monitoring</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <input class="input" name="resolution" placeholder="Outcome (optional)" style="max-width:170px">
+          <button class="btn btn-soft btn-sm" type="submit">Update</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:18px"><span class="empty-emoji">🌈</span><strong>Nothing open</strong><p>No children are being monitored right now.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="card flush">
+      <div class="card-head card-pad"><h2>Recent sessions</h2><span class="badge badge-muted">Last 40</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Child</th><th>Session</th><th>Severity</th><th>Day</th><th>Status</th><th>Logged by</th></tr></thead>
+          <tbody>
+            {% for h in recent %}
+            <tr>
+              <td><strong>{{ h.first_name }} {{ h.last_name }}</strong><small class="muted">{{ h.class_name or '' }}</small></td>
+              <td>{{ health_types.get(h.session_type, h.session_type) }} · {{ h.title }}</td>
+              <td><span class="badge {{ 'badge-danger' if h.severity == 'severe' else ('badge-warn' if h.severity == 'moderate' else 'badge-muted') }}">{{ h.severity }}</span></td>
+              <td>{{ h.day|shortdate }}</td>
+              <td><span class="badge {{ 'badge-ok' if h.status == 'resolved' else ('badge-warn' if h.status == 'monitoring' else 'badge-teal') }}">{{ health_statuses.get(h.status, h.status) }}</span></td>
+              <td class="muted small">{{ h.recorded_name or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6"><div class="empty" style="padding:20px"><span class="empty-emoji">📋</span><strong>No health sessions yet</strong><p>Illness and allergy notes will appear here.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>Allergy register</h2><p class="muted">Check before serving food or starting an activity</p></div><span class="badge badge-coral">{{ allergy_alerts|length }}</span></div>
+      {% for c in allergy_alerts %}
+      <div class="list-row">
+        <span class="tile-icon coral">⚠️</span>
+        <span class="grow"><strong>{{ c.first_name }} {{ c.last_name }}</strong><small>{{ c.allergies }}{% if c.medical_notes %} · {{ c.medical_notes }}{% endif %}</small><small class="muted">{{ c.class_name or 'Unassigned' }}</small></span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('child_profile', child_id=c.id) }}">View</a>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:16px"><span class="empty-emoji">✅</span><strong>No allergies recorded</strong><p>Records are still checked before food activities.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick actions</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-soft btn-block" href="{{ url_for('attendance_board') }}">✅ Open today's register</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('messages_home') }}">💬 Contact a guardian</a>
+      </div>
+    </div>
+
+    <div class="alert alert-purple"><span>🔒</span><p><strong>Private by design.</strong> Health notes stay inside the authenticated portal and every entry is attributed to the staff member who logged it.</p></div>
+    <div class="alert alert-teal"><span>📞</span><p><strong>Emergencies first.</strong> Follow your centre's emergency plan and contact medical services before recording notes.</p></div>
+  </div>
+</div>
+{% endblock %}

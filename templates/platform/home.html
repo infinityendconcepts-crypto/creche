@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Platform overview{% endblock %}
+{% block page_title %}Platform overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Live Kidz platform</h2><p>Tenant health, adoption and service status across every crèche on the platform.</p></div>
+  <div class="page-head-actions"><a class="btn btn-ghost" href="{{ url_for('platform_health') }}">💚 Service health</a></div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Tenants</span><span class="stat-icon">🏢</span></div><span class="stat-value">{{ totals.tenants }}</span><span class="stat-meta">organisations on Live Kidz</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Centres</span><span class="stat-icon teal">🏫</span></div><span class="stat-value">{{ totals.centres }}</span><span class="stat-meta">active service points</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Children</span><span class="stat-icon sun">🧒</span></div><span class="stat-value">{{ totals.children }}</span><span class="stat-meta">active enrolments</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Users</span><span class="stat-icon coral">👥</span></div><span class="stat-value">{{ totals.users }}</span><span class="stat-meta">active accounts</span></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0">
+        <div><h2>Tenants</h2><p class="muted">Plans, status and adoption</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('platform_tenants') }}">Manage tenants</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Tenant</th><th>Plan</th><th>Status</th><th class="num">Centres</th><th class="num">Children</th><th class="num">Users</th></tr></thead>
+          <tbody>
+            {% for t in tenants %}
+            <tr>
+              <td><strong>{{ t.name }}</strong><br><small class="muted">Joined {{ t.created_at|shortdate }}</small></td>
+              <td><span class="badge badge-teal">{{ t.plan }}</span></td>
+              <td><span class="badge {{ 'badge-ok' if t.status == 'active' else 'badge-muted' }}">{{ t.status }}</span></td>
+              <td class="num">{{ t.centres }}</td>
+              <td class="num">{{ t.children }}</td>
+              <td class="num">{{ t.users }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6"><div class="empty" style="padding:20px">No tenants yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent platform activity</h2><span class="badge badge-muted">Audit trail</span></div>
+      <div class="list">
+        {% for a in recent %}
+        <div class="list-row">
+          <span class="tile-icon">{{ '🏢' if 'centre' in a.action else ('👤' if 'user' in a.action else '📝') }}</span>
+          <span class="grow"><strong>{{ a.action|capitalize }}</strong><small>{{ a.detail or a.entity }}{% if a.first_name %} · {{ a.first_name }} {{ a.last_name }}{% endif %}</small></span>
+          <span class="tiny muted nowrap">{{ a.created_at|shortdate }}</span>
+        </div>
+        {% else %}
+        <p class="muted small">No activity recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Platform controls</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-soft btn-block" href="{{ url_for('platform_tenants') }}">🏢 Tenants & plans</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('platform_health') }}">💚 Service health</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('healthz') }}" target="_blank" rel="noopener">🩺 Health endpoint</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Platform guardrails</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon teal">🔐</span><span class="grow"><strong>Tenant isolation</strong><small>Every centre query is scoped by tenant.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🧾</span><span class="grow"><strong>Attributed audit</strong><small>Sensitive actions are recorded with an actor.</small></span></div>
+        <div class="list-row"><span class="tile-icon coral">🛡️</span><span class="grow"><strong>Child-safe defaults</strong><small>No ads, chat, purchases or public rankings.</small></span></div>
+      </div>
+    </div>
+
+    <div class="mascot-note"><span class="mascot">🛰️</span><span><strong>Demo environment.</strong><br>Email and payments are simulated. In-app notifications are live.</span></div>
+  </div>
+</div>
+{% endblock %}

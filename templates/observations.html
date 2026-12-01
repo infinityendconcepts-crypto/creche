@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Observations{% endblock %}
+{% block page_title %}Observations & development{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Development observations</h2><p>Record what you notice, keep drafts private, then release an observation when it is ready for the family.</p></div>
+  <a class="btn" href="#new-observation">＋ Record an observation</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Drafts</span><span class="stat-icon sun">📝</span></div><span class="stat-value">{{ observations|selectattr('status','equalto','draft')|list|length }}</span><span class="stat-meta">private to the teaching team</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Released</span><span class="stat-icon teal">🌱</span></div><span class="stat-value">{{ observations|selectattr('status','equalto','released')|list|length }}</span><span class="stat-meta">visible to guardians</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Children</span><span class="stat-icon">🧒</span></div><span class="stat-value">{{ children|length }}</span><span class="stat-meta">in your classes</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Domains</span><span class="stat-icon coral">🎯</span></div><span class="stat-value">{{ domains|length }}</span><span class="stat-meta">whole-child evidence</span></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card">
+    <div class="card-head"><h2>Recent observations</h2><span class="badge badge-muted">Newest first</span></div>
+    {% for o in observations %}
+    <div class="list-row" style="align-items:flex-start">
+      <span class="tile-icon {{ 'sun' if o.status == 'draft' else 'teal' }}">{{ '🗣️' if o.domain == 'Language' else ('🔢' if o.domain == 'Numeracy' else ('🤸' if o.domain == 'Motor' else ('💛' if o.domain == 'Social-emotional' else '🎨'))) }}</span>
+      <span class="grow">
+        <strong>{{ o.first_name }} {{ o.last_name }} · {{ o.milestone }}</strong>
+        <small>{{ o.domain }} · {{ levels[o.level] }} · observed {{ o.observed_on|shortdate }}</small>
+        {% if o.note %}<small class="muted">{{ o.note }}</small>{% endif %}
+        {% if o.next_step %}<small class="muted">Next step: {{ o.next_step }}</small>{% endif %}
+        <span class="row" style="gap:6px;margin-top:6px">
+          <span class="badge {{ 'badge-sun' if o.status == 'draft' else 'badge-ok' }}">{{ o.status }}</span>
+          {% if o.context %}<span class="chip">{{ o.context }}</span>{% endif %}
+          {% if o.evidence %}<span class="chip">📎 {{ o.evidence }}</span>{% endif %}
+        </span>
+      </span>
+      <span class="stack" style="gap:6px;align-items:flex-end">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('child_progress', child_id=o.child_id) }}">Portfolio</a>
+        {% if o.status == 'draft' %}
+        <form method="post" action="{{ url_for('release_observation', obs_id=o.id) }}" data-confirm="Release this observation to {{ o.first_name }}’s guardians?">
+          <button class="btn btn-teal btn-sm" type="submit">Release</button>
+        </form>
+        {% endif %}
+      </span>
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty-emoji">🌱</span><strong>No observations yet</strong><p>Record a small moment of progress to begin the portfolio.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="stack">
+    <div class="card" id="new-observation">
+      <div class="card-head"><h2>Record an observation</h2><span class="badge badge-sun">Draft first</span></div>
+      <form method="post" action="{{ url_for('create_observation') }}">
+        <div class="field"><label for="child_id">Child</label>
+          <select class="select" id="child_id" name="child_id" required>
+            <option value="">Choose a child…</option>
+            {% for c in children %}<option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }}{% if c.class_name %} · {{ c.class_name }}{% endif %}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label for="domain">Domain</label>
+            <select class="select" id="domain" name="domain">{% for d in domains %}<option>{{ d }}</option>{% endfor %}</select>
+          </div>
+          <div class="field"><label for="level">Developmental level</label>
+            <select class="select" id="level" name="level">{% for key, label in levels.items() %}<option value="{{ key }}" {{ 'selected' if key == 'emerging' }}>{{ label }}</option>{% endfor %}</select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px"><label for="milestone">What did you notice?</label><input class="input" id="milestone" name="milestone" required placeholder="e.g. Counted five blocks without prompting"></div>
+        <div class="field" style="margin-top:12px"><label for="observed_on">Date observed</label><input class="input" id="observed_on" name="observed_on" type="date" value="{{ today }}"></div>
+        <div class="field" style="margin-top:12px"><label for="note">Learning story</label><textarea class="textarea" id="note" name="note" placeholder="A short, strengths-based description of the moment"></textarea></div>
+        <div class="field" style="margin-top:12px"><label for="context">Context</label><input class="input" id="context" name="context" placeholder="e.g. Free play · outdoor area"></div>
+        <div class="field" style="margin-top:12px"><label for="next_step">Suggested next step</label><input class="input" id="next_step" name="next_step" placeholder="e.g. Offer larger counting sets"></div>
+        <div class="field" style="margin-top:12px"><label for="evidence">Evidence note</label><input class="input" id="evidence" name="evidence" placeholder="e.g. Photo saved with media consent"></div>
+        <button class="btn btn-block" type="submit" style="margin-top:14px">Save private draft</button>
+      </form>
+    </div>
+
+    <div class="alert alert-purple"><span>🔒</span><p><strong>Release with care.</strong> Families only see observations after release. Drafts, notes and evidence stay inside the teaching team.</p></div>
+    <div class="mascot-note"><span class="mascot">🦉</span><span><strong>Strengths first.</strong><br>Describe what the child can do and what support comes next — never compare children.</span></div>
+  </div>
+</div>
+{% endblock %}

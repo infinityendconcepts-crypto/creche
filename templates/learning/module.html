@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ module.title }}{% endblock %}
+{% block page_title %}Module{% endblock %}
+{% block content %}
+<div class="card module-card {{ module.colour }}" style="margin-bottom:18px;padding:24px">
+  <div class="row-between">
+    <div>
+      <div class="row" style="gap:8px;margin-bottom:6px">
+        <span class="badge {{ 'badge-ok' if module.status == 'published' else ('badge-warn' if module.status == 'review' else 'badge-muted') }}">{{ module.status }}</span>
+        <span class="chip">v{{ module.version }}</span>
+        <span class="chip">{{ module.term or 'No term' }}</span>
+        <span class="chip">{{ module.age_group or 'All ages' }}</span>
+      </div>
+      <h2 style="font-size:1.45rem">{{ module.title }}</h2>
+      <p class="muted" style="margin-top:4px">{{ module.class_name }} · {{ module.start_date|shortdate }} → {{ module.end_date|shortdate }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a class="btn btn-soft" href="{{ url_for('ai_studio', module_id=module.id) }}">✨ AI Studio</a>
+      {% if module.status != 'published' %}
+      <form method="post" action="{{ url_for('publish_module', module_id=module.id) }}" data-confirm="Publish this module and notify every eligible guardian?"><button class="btn btn-teal" type="submit">Publish module</button></form>
+      {% endif %}
+      <a class="btn btn-ghost" href="{{ url_for('learning_home') }}">Back</a>
+      <form method="post" action="{{ url_for('archive_module', module_id=module.id) }}" data-confirm="Archive this module?"><button class="btn btn-danger" type="submit">Archive</button></form>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <p><strong>Objective:</strong> {{ module.objective or 'Not set' }}</p>
+  <p class="muted small" style="margin-top:4px">{{ module.description }}</p>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Lessons</h2><span class="badge">{{ lessons|length }}</span></div>
+      {% if lessons %}
+      <div class="timeline">
+        {% for l in lessons %}
+        <div class="tl-item">
+          <span class="tl-icon">{{ '🔤' if loop.index % 3 == 1 else ('🎨' if loop.index % 3 == 2 else '🧩') }}</span>
+          <div class="tl-body">
+            <strong>{{ l.title }} <span class="chip">{{ l.day_label }}</span></strong>
+            <p>{{ l.description }}</p>
+            <span class="tl-time">Resources: {{ l.resources or '—' }}{% if l.home_activity %} · Home: {{ l.home_activity }}{% endif %}</span>
+            {% if l.teacher_notes %}<p class="tiny muted" style="margin-top:4px">Note: {{ l.teacher_notes }}</p>{% endif %}
+            {% for m in media if m.lesson_id == l.id %}
+            <span class="chip">🎬 <a class="link-btn" href="{{ url_for('serve_media', media_id=m.id) }}" target="_blank" rel="noopener">{{ m.title }}</a></span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">📖</span><strong>No lessons yet</strong><p>Add the first lesson below.</p></div>{% endif %}
+      <details style="margin-top:8px">
+        <summary class="link-btn" style="list-style:none;cursor:pointer">＋ Add a lesson</summary>
+        <form method="post" action="{{ url_for('add_lesson', module_id=module.id) }}" style="margin-top:12px">
+          <div class="form-grid">
+            <div class="field"><label>Lesson title</label><input class="input" name="title" required></div>
+            <div class="field"><label>Day</label><input class="input" name="day_label" placeholder="Monday"></div>
+            <div class="field full"><label>Description</label><input class="input" name="description"></div>
+            <div class="field"><label>Resources</label><input class="input" name="resources"></div>
+            <div class="field"><label>Home activity</label><input class="input" name="home_activity"></div>
+            <div class="field full"><label>Teacher notes</label><input class="input" name="teacher_notes"></div>
+          </div>
+          <button class="btn btn-sm" type="submit" style="margin-top:10px">Add lesson</button>
+        </form>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Videos & media</h2><p class="muted">Link a safe video or upload one for this module</p></div><span class="badge badge-teal">{{ media|length }}</span></div>
+      {% for m in media %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon {{ 'teal' if m.kind == 'upload' else 'coral' }}">{{ '⬆️' if m.kind == 'upload' else '🔗' }}</span>
+        <span class="grow">
+          <strong>{{ m.title }}</strong>
+          <small>{{ 'Uploaded video' if m.kind == 'upload' else 'External link' }}{% if m.lesson_title %} · {{ m.lesson_title }}{% endif %}</small>
+          {% if m.kind == 'upload' %}
+          <video controls preload="metadata" style="width:100%;max-height:240px;margin-top:8px;border-radius:12px;background:#000" src="{{ url_for('serve_media', media_id=m.id) }}"></video>
+          {% elif is_direct_video(m.url) %}
+          <video controls preload="metadata" style="width:100%;max-height:240px;margin-top:8px;border-radius:12px;background:#000" src="{{ m.url }}"></video>
+          {% else %}
+          <iframe title="{{ m.title }}" src="{{ m.url|video_embed }}" loading="lazy" allowfullscreen style="width:100%;min-height:220px;border:0;border-radius:12px;margin-top:8px"></iframe>
+          {% endif %}
+        </span>
+        <form method="post" action="{{ url_for('delete_media', media_id=m.id) }}" data-confirm="Remove {{ m.title }} from this module?">
+          <button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:16px"><span class="empty-emoji">🎬</span><strong>No videos yet</strong><p>Add a link or upload a clip below.</p></div>
+      {% endfor %}
+
+      <details style="margin-top:10px">
+        <summary class="link-btn" style="list-style:none;cursor:pointer">＋ Add a video link</summary>
+        <form method="post" action="{{ url_for('add_video_link', module_id=module.id) }}" style="margin-top:12px">
+          <div class="form-grid">
+            <div class="field full"><label>Video link</label><input class="input" type="url" name="url" placeholder="https://…" required></div>
+            <div class="field"><label>Title</label><input class="input" name="title" placeholder="e.g. Colours song"></div>
+            <div class="field"><label>Attach to</label>
+              <select class="select" name="lesson_id"><option value="">Whole module</option>{% for l in lessons %}<option value="{{ l.id }}">{{ l.title }}</option>{% endfor %}</select>
+            </div>
+          </div>
+          <button class="btn btn-sm" type="submit" style="margin-top:10px">Add link</button>
+        </form>
+      </details>
+
+      <details style="margin-top:10px">
+        <summary class="link-btn" style="list-style:none;cursor:pointer">⬆️ Upload a video</summary>
+        <form method="post" action="{{ url_for('upload_video', module_id=module.id) }}" enctype="multipart/form-data" style="margin-top:12px">
+          <div class="form-grid">
+            <div class="field full"><label>Video file</label><input class="input" type="file" name="video" accept="video/*" required></div>
+            <div class="field"><label>Title</label><input class="input" name="title" placeholder="e.g. Our class video"></div>
+            <div class="field"><label>Attach to</label>
+              <select class="select" name="lesson_id"><option value="">Whole module</option>{% for l in lessons %}<option value="{{ l.id }}">{{ l.title }}</option>{% endfor %}</select>
+            </div>
+          </div>
+          <button class="btn btn-sm" type="submit" style="margin-top:10px">Upload video</button>
+          <span class="form-note">Allowed: {{ video_extensions }} · up to 100 MB. Files stay inside the centre's private portal.</span>
+        </form>
+      </details>
+    </div>
+
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Material checklist</h2><p class="muted">Guardian acknowledgements appear here</p></div><span class="badge">{{ requirements|length }}</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Item</th><th>For</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in requirements %}
+            <tr>
+              <td><strong>{{ r.item }}</strong>{% if r.quantity %}<br><small class="muted">{{ r.quantity }}</small>{% endif %}</td>
+              <td class="small">{{ (r.first_name ~ ' ' ~ r.last_name) if r.first_name else 'Whole class' }}</td>
+              <td class="small">{{ r.due_date|shortdate }}</td>
+              <td>
+                {% if r.status == 'ready' %}<span class="badge badge-ok">Ready</span>
+                {% elif r.status == 'alternative' %}<span class="badge badge-teal">Alternative</span>
+                {% else %}<span class="badge badge-warn">Pending</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}<tr><td colspan="4"><div class="empty" style="padding:18px">No material requirements yet.</div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-foot">
+        <details>
+          <summary class="link-btn" style="list-style:none;cursor:pointer">＋ Add a material requirement</summary>
+          <form method="post" action="{{ url_for('add_requirement', module_id=module.id) }}" style="margin-top:12px">
+            <div class="form-grid">
+              <div class="field full"><label>Item</label><input class="input" name="item" required placeholder="e.g. Old shirt for painting"></div>
+              <div class="field"><label>Quantity</label><input class="input" name="quantity" placeholder="1"></div>
+              <div class="field"><label>Due date</label><input class="input" name="due_date" type="date"></div>
+              <div class="field full"><label>For</label>
+                <select class="select" name="child_id"><option value="">Whole class</option>{% for c in children %}<option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}</select>
+              </div>
+            </div>
+            <button class="btn btn-sm" type="submit" style="margin-top:10px">Add requirement</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Module checklist</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🎯</span><span class="grow"><strong>Learning objective</strong><small>{{ 'Set' if module.objective else 'Missing' }}</small></span><span class="badge {{ 'badge-ok' if module.objective else 'badge-warn' }}">{{ '✓' if module.objective else '!' }}</span></div>
+        <div class="list-row"><span class="tile-icon teal">📖</span><span class="grow"><strong>Lessons</strong><small>{{ lessons|length }} added</small></span><span class="badge {{ 'badge-ok' if lessons else 'badge-warn' }}">{{ '✓' if lessons else '!' }}</span></div>
+        <div class="list-row"><span class="tile-icon coral">🎬</span><span class="grow"><strong>Videos</strong><small>{{ media|length }} linked or uploaded</small></span><span class="badge {{ 'badge-ok' if media else 'badge-muted' }}">{{ '✓' if media else '—' }}</span></div>
+        <div class="list-row"><span class="tile-icon sun">🧺</span><span class="grow"><strong>Materials</strong><small>{{ requirements|length }} requirements</small></span><span class="badge {{ 'badge-ok' if requirements else 'badge-muted' }}">{{ '✓' if requirements else '—' }}</span></div>
+        <div class="list-row"><span class="tile-icon coral">📣</span><span class="grow"><strong>Published</strong><small>{{ module.published_at|shortdate if module.published_at else 'Not yet' }}</small></span><span class="badge {{ 'badge-ok' if module.status == 'published' else 'badge-warn' }}">{{ module.status }}</span></div>
+      </div>
+    </div>
+
+    <div class="alert alert-teal"><span>♿</span><p><strong>Accessibility.</strong> Include adaptations, captions and alternatives to dragging. Publish notifications once per eligible guardian.</p></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Assign a game</h2></div>
+      <p class="muted small">Link a game from the library to this module's objective.</p>
+      <a class="btn btn-soft btn-block" href="{{ url_for('games_catalogue') }}" style="margin-top:8px">🎮 Open game library</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

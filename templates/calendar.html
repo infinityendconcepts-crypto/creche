@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block page_title %}Calendar & events{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Centre calendar</h2><p>Term dates, parent meetings, concerts and permission slips.</p></div>
+  {% if can_create %}<a class="btn" href="#new-event">＋ New event</a>{% endif %}
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card">
+    <div class="card-head"><h2>What’s on</h2><span class="badge">{{ events|length }}</span></div>
+    <div class="calendar-list">
+      {% for e in events %}
+      <div class="cal-item">
+        <div class="cal-date"><span class="m">{{ e.start_at|shortdate }}</span><span class="d">{{ e.start_at[8:10] }}</span></div>
+        <div class="cal-body">
+          <strong>{{ e.title }}</strong>
+          <p>{{ e.start_at[11:16] }}{% if e.end_at %}–{{ e.end_at[11:16] }}{% endif %} · {{ e.location }} · {{ e.audience }}</p>
+          <p class="small muted">{{ e.description }}</p>
+          {% if e.requires_rsvp %}
+          <div class="cal-actions">
+            {% set response = rsvps.get(e.id) %}
+            <span class="tiny muted">RSVP:</span>
+            {% for value, label, cls in [('yes','Going','btn-teal'),('maybe','Maybe','btn-sun'),('no','Can’t make it','btn-ghost')] %}
+            <form method="post" action="{{ url_for('rsvp_event', event_id=e.id) }}">
+              <input type="hidden" name="response" value="{{ value }}">
+              <button class="btn btn-sm {{ cls if response != value else '' }}" type="submit" {% if response == value %}disabled{% endif %}>{{ label }}{% if response == value %} ✓{% endif %}</button>
+            </form>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty"><span class="empty-emoji">📅</span><strong>No events</strong><p>The calendar is clear.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Calendar notes</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">📌</span><span class="grow"><strong>Permission slips</strong><small>Excursions need a separate consent record.</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">🔔</span><span class="grow"><strong>Reminders</strong><small>Guardian preferences and quiet hours apply.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🗓️</span><span class="grow"><strong>Export</strong><small>Optional calendar export never includes child details.</small></span></div>
+      </div>
+    </div>
+    <div class="mascot-note"><span class="mascot">🐝</span><span><strong>Save the date</strong><br>The spring concert is a whole-centre favourite. Bring a picnic blanket.</span></div>
+  </div>
+</div>
+
+{% if can_create %}
+<details class="card" id="new-event" style="margin-top:18px">
+  <summary style="cursor:pointer;font-weight:800">＋ Add an event</summary>
+  <form method="post" action="{{ url_for('create_event') }}" style="margin-top:16px">
+    <div class="form-grid">
+      <div class="field full"><label>Title</label><input class="input" name="title" required></div>
+      <div class="field full"><label>Description</label><textarea class="textarea" name="description"></textarea></div>
+      <div class="field"><label>Starts</label><input class="input" type="datetime-local" name="start_at" required></div>
+      <div class="field"><label>Ends</label><input class="input" type="datetime-local" name="end_at"></div>
+      <div class="field"><label>Location</label><input class="input" name="location"></div>
+      <div class="field"><label>Audience</label><select class="select" name="audience"><option value="all">Everyone</option><option value="parents">Parents</option><option value="staff">Staff</option></select></div>
+      <label class="check full"><input type="checkbox" name="requires_rsvp"> Ask families to RSVP</label>
+    </div>
+    <button class="btn" type="submit" style="margin-top:12px">Add to calendar</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

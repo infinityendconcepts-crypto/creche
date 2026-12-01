@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.name }}{% endblock %}
+{% block page_title %}Class detail{% endblock %}
+{% block content %}
+{% set present = children|selectattr('att_status','in',['present','late','collected'])|list|length %}
+<div class="page-head">
+  <div class="child-card">
+    <span class="child-avatar {{ 'teal' if cls.colour == 'teal' else ('sun' if cls.colour == 'sunshine' else ('coral' if cls.colour == 'coral' else '')) }}">{{ '🐝' if 'Bee' in cls.name else ('🦁' if 'Lion' in cls.name else ('🌈' if 'Rainbow' in cls.name else ('🦉' if 'Owl' in cls.name else '🚀'))) }}</span>
+    <div>
+      <h2>{{ cls.name }}</h2>
+      <p class="muted">{{ cls.age_group }} · {{ cls.room or 'Room TBC' }} · {{ children|length }}/{{ cls.capacity }} enrolled</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-teal" href="{{ url_for('attendance_board', class=cls.id) }}">✅ Take register</a>
+    <a class="btn btn-ghost" href="{{ url_for('admin_classes') if user.role == 'centre_admin' else url_for('teacher_classes') }}">All classes</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Enrolled</span><span class="stat-icon">🧒</span></div><span class="stat-value">{{ children|length }}</span><span class="stat-meta">of {{ cls.capacity }} places</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Checked in</span><span class="stat-icon teal">✅</span></div><span class="stat-value">{{ present }}</span><span class="stat-meta">{{ children|length - present }} not checked in</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Modules</span><span class="stat-icon sun">📚</span></div><span class="stat-value">{{ modules|length }}</span><span class="stat-meta">{{ modules|selectattr('status','equalto','published')|list|length }} published</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Games assigned</span><span class="stat-icon coral">🎮</span></div><span class="stat-value">{{ assignments|length }}</span><span class="stat-meta">to this class</span></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0">
+        <div><h2>Register snapshot</h2><p class="muted">{{ present }} present today</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('attendance_board', class=cls.id) }}">Full register</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Child</th><th>Age</th><th>Status</th><th>Care notes</th><th class="actions"></th></tr></thead>
+          <tbody>
+            {% for c in children %}
+            <tr>
+              <td><a href="{{ url_for('child_profile', child_id=c.id) }}"><strong>{{ c.first_name }} {{ c.last_name }}</strong></a></td>
+              <td class="muted small">{{ c.dob|age }}</td>
+              <td><span class="badge {{ 'badge-ok' if c.att_status in ('present','late','collected') else ('badge-danger' if c.att_status == 'absent' else 'badge-muted') }}">{{ c.att_status or 'expected' }}</span></td>
+              <td class="small">{% if c.allergies %}<span class="badge badge-coral">⚠ {{ c.allergies }}</span>{% elif c.medical_notes %}<span class="badge badge-sun">Care plan</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="{{ url_for('child_progress', child_id=c.id) }}">Portfolio</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5"><div class="empty" style="padding:20px">No active children in this class.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Learning modules</h2><a class="link-btn" href="{{ url_for('learning_home') }}">Open learning</a></div>
+      {% for m in modules %}
+      <a class="list-row list-link" href="{{ url_for('module_detail', module_id=m.id) }}">
+        <span class="tile-icon">{{ '📚' if m.status == 'published' else '📝' }}</span>
+        <span class="grow"><strong>{{ m.title }}</strong><small>{{ m.theme or 'No theme' }} · {{ m.start_date|shortdate if m.start_date else 'No start date' }}</small></span>
+        <span class="badge {{ 'badge-ok' if m.status == 'published' else ('badge-warn' if m.status in ('draft','review') else 'badge-muted') }}">{{ m.status }}</span>
+      </a>
+      {% else %}
+      <div class="empty" style="padding:18px"><span class="empty-emoji">📚</span><strong>No modules yet</strong><p>Create a module for this class from the learning page.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Assigned games</h2><a class="link-btn" href="{{ url_for('games_catalogue') }}">Game library</a></div>
+      {% for a in assignments %}
+      <div class="list-row">
+        <span class="tile-icon sun">{{ a.emoji }}</span>
+        <span class="grow"><strong>{{ a.title }}</strong><small>{{ a.difficulty }} · due {{ a.due_at|shortdate if a.due_at else 'any time' }}</small></span>
+      </div>
+      {% else %}
+      <p class="muted small">No games assigned to this class yet.</p>
+      {% endfor %}
+      <a class="btn btn-soft btn-block" href="{{ url_for('games_catalogue') }}" style="margin-top:12px">Browse 24 games</a>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Class details</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🎨</span><span class="grow"><strong>Age group</strong><small>{{ cls.age_group }}</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">🚪</span><span class="grow"><strong>Room</strong><small>{{ cls.room or 'To be confirmed' }}</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">👩‍🏫</span><span class="grow"><strong>Class teacher</strong><small>Assigned from the staff page</small></span></div>
+      </div>
+    </div>
+
+    <div class="mascot-note"><span class="mascot">🦊</span><span><strong>Small groups, big discoveries.</strong><br>Use the register snapshot to spot who may need a gentle check-in.</span></div>
+  </div>
+</div>
+{% endblock %}

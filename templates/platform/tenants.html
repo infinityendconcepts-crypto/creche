@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Tenants{% endblock %}
+{% block page_title %}Tenants & plans{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Tenants & plans</h2><p>Every crèche group on the platform, with adoption and account status.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('platform_home') }}">← Platform overview</a>
+</div>
+
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Tenant</th><th>Plan</th><th>Status</th><th class="num">Centres</th><th class="num">Children</th><th class="num">Users</th><th>Joined</th></tr></thead>
+      <tbody>
+        {% for t in tenants %}
+        <tr>
+          <td><strong>{{ t.name }}</strong><br><small class="muted">Tenant #{{ t.id }}</small></td>
+          <td><span class="badge badge-teal">{{ t.plan }}</span></td>
+          <td><span class="badge {{ 'badge-ok' if t.status == 'active' else 'badge-muted' }}">{{ t.status }}</span></td>
+          <td class="num">{{ t.centres }}</td>
+          <td class="num">{{ t.children }}</td>
+          <td class="num">{{ t.users }}</td>
+          <td class="small muted">{{ t.created_at|shortdate }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="empty" style="padding:24px">No tenants yet.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-3" style="margin-top:18px">
+  <div class="card">
+    <div class="card-head"><h2>Plan guidance</h2></div>
+    <div class="list">
+      <div class="list-row"><span class="tile-icon">🌱</span><span class="grow"><strong>Seed</strong><small>One centre, core learning and family portal.</small></span></div>
+      <div class="list-row"><span class="tile-icon teal">🌿</span><span class="grow"><strong>Growth</strong><small>Multi-class, finance, observations and reports.</small></span></div>
+      <div class="list-row"><span class="tile-icon sun">🌳</span><span class="grow"><strong>Scale</strong><small>Multi-centre operations and platform analytics.</small></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Tenant safety</h2></div>
+    <p class="small muted">Each tenant owns its centres, users and children. Platform administrators can review aggregate health but never browse child records from this console.</p>
+    <div class="alert alert-teal" style="margin-top:12px"><span>🔐</span><p>Data access is scoped by tenant and role.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Need a new tenant?</h2></div>
+    <p class="small muted">Provisioning is handled by the Live Kidz onboarding team. This demo includes one seeded tenant with a complete centre.</p>
+    <a class="btn btn-soft btn-block" href="{{ url_for('platform_home') }}" style="margin-top:12px">Back to overview</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ child.first_name }}’s portfolio{% endblock %}
+{% block page_title %}Development portfolio{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:18px">
+  <div class="row-between">
+    <div class="child-card">
+      <span class="child-avatar {{ 'teal' if child.gender == 'M' else 'coral' }}" style="width:72px;height:72px;font-size:2rem;flex-basis:72px">{{ '👦' if child.gender == 'M' else '👧' }}</span>
+      <div>
+        <h2 style="font-size:1.4rem">{{ child.first_name }} {{ child.last_name }}</h2>
+        <p class="muted small">{{ child.age_group }} · {{ child.dob|age }} old · born {{ child.dob|shortdate }}</p>
+        <div class="row" style="gap:6px;margin-top:6px">
+          <span class="badge badge-teal">{{ observations|length }} released observations</span>
+          <span class="badge badge-sun">{{ sessions|length }} play sessions</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-head-actions">
+      <button class="btn btn-ghost" type="button" onclick="window.print()">🖨 Print portfolio</button>
+      <a class="btn btn-soft" href="{{ url_for('child_profile', child_id=child.id) }}">Profile</a>
+      {% if user.role != 'parent' %}<a class="btn btn-sun" href="{{ url_for('launch_play', child_id=child.id) }}">🎈 Launch play</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-3" style="margin-bottom:18px">
+  {% for d in domains %}
+  <div class="card">
+    <div class="card-head" style="margin-bottom:8px">
+      <h3 style="font-size:.92rem">{{ '🗣️' if d.name == 'Language' else ('🔢' if d.name == 'Numeracy' else ('🤸' if d.name == 'Motor' else ('💛' if d.name == 'Social-emotional' else '🎨'))) }} {{ d.name }}</h3>
+      <span class="badge {{ 'badge-ok' if d.score >= 75 else ('badge-teal' if d.score >= 50 else ('badge-sun' if d.score else 'badge-muted')) }}">{{ d.score }}%</span>
+    </div>
+    <div class="progress {{ 'teal' if loop.index % 3 == 0 else ('sun' if loop.index % 3 == 1 else '') }}"><span style="width:{{ d.score }}%"></span></div>
+    <p class="small" style="margin-top:10px">
+      {% if d.latest %}<strong>{{ d.latest.milestone }}</strong><br><span class="muted">{{ levels[d.latest.level] }} · {{ d.latest.observed_on|shortdate }}</span>
+      {% else %}<span class="muted">No released observation in this domain yet.</span>{% endif %}
+    </p>
+    <p class="form-note">{{ d.count }} observation{{ '' if d.count == 1 else 's' }} · latest level shown</p>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card">
+    <div class="card-head"><h2>Learning story</h2><span class="badge badge-muted">Released only</span></div>
+    {% if observations %}
+    <div class="timeline">
+      {% for o in observations|reverse %}
+      <div class="tl-item">
+        <span class="tl-icon">{{ '🗣️' if o.domain == 'Language' else ('🔢' if o.domain == 'Numeracy' else ('🤸' if o.domain == 'Motor' else ('💛' if o.domain == 'Social-emotional' else '🎨'))) }}</span>
+        <div class="tl-body">
+          <strong>{{ o.milestone }}</strong>
+          <p>{{ o.domain }} · {{ levels[o.level] }}{% if o.note %} · {{ o.note }}{% endif %}</p>
+          {% if o.next_step %}<p class="small muted">Next step: {{ o.next_step }}</p>{% endif %}
+          <span class="tl-time">{{ o.observed_on|shortdate }}{% if o.context %} · {{ o.context }}{% endif %}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty-emoji">🌱</span><strong>No released observations yet</strong><p>The teaching team will share learning moments here as they are released.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Play sessions</h2><span class="badge badge-teal">{{ sessions|length }}</span></div>
+      {% for s in sessions %}
+      <div class="list-row">
+        <span class="tile-icon sun">{{ s.emoji }}</span>
+        <span class="grow"><strong>{{ s.title }}</strong><small>{{ s.completed_at|shortdate }} · {{ s.support_level }}</small></span>
+        <span class="badge {{ 'badge-ok' if s.total and s.score == s.total else 'badge-muted' }}">{{ s.score }}/{{ s.total }}</span>
+      </div>
+      {% else %}
+      <p class="muted small">No completed play sessions yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>How to read this</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🌱</span><span class="grow"><strong>Evidence, not scores</strong><small>Domains show the latest released observation, never a class ranking.</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">🤝</span><span class="grow"><strong>Support matters</strong><small>Play sessions record whether a child explored independently or with support.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">💬</span><span class="grow"><strong>Talk it through</strong><small>Use the message thread to ask the teacher about any next step.</small></span></div>
+      </div>
+    </div>
+
+    <div class="mascot-note"><span class="mascot">🦉</span><span><strong>Every child’s path is different.</strong><br>This portfolio celebrates progress and interests — not speed or comparison.</span></div>
+  </div>
+</div>
+{% endblock %}

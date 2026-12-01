@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Fees{% endblock %}
+{% block page_title %}Fees & payments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Fees</h2><p>Invoices, receipts and secure payment. Card details are never stored by Live Kidz.</p></div></div>
+
+<div class="grid grid-3" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Outstanding</span><span class="stat-icon coral">💳</span></div><span class="stat-value" style="font-size:1.5rem">{{ totals.outstanding|money }}</span><span class="stat-meta">due or overdue</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Paid to date</span><span class="stat-icon teal">✅</span></div><span class="stat-value" style="font-size:1.5rem">{{ totals.paid|money }}</span><span class="stat-meta">across all children</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Invoices</span><span class="stat-icon">🧾</span></div><span class="stat-value">{{ invoices|length }}</span><span class="stat-meta">last three months</span></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card flush">
+    <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Invoices</h2><p class="muted">Pay securely through the hosted provider</p></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Child</th><th>Period</th><th class="num">Amount</th><th>Due</th><th>Status</th><th class="actions"></th></tr></thead>
+        <tbody>
+          {% for i in invoices %}
+          <tr>
+            <td><strong>{{ i.first_name }} {{ i.last_name }}</strong></td>
+            <td class="small">{{ i.period }}</td>
+            <td class="num">{{ i.amount_cents|money }}</td>
+            <td class="small">{{ i.due_date|shortdate }}</td>
+            <td><span class="badge {{ 'badge-ok' if i.status == 'paid' else ('badge-danger' if i.status == 'overdue' else ('badge-muted' if i.status == 'cancelled' else 'badge-warn')) }}">{{ invoice_statuses.get(i.status, i.status|title) }}</span></td>
+            <td class="actions">
+              {% if i.status in ('due', 'overdue') %}
+              <form method="post" action="{{ url_for('parent_pay_invoice', invoice_id=i.id) }}" data-confirm="Simulate a secure payment of {{ i.amount_cents|money }}?"><button class="btn btn-sm" type="submit">Pay now</button></form>
+              {% elif i.status == 'paid' %}<span class="tiny muted">Paid</span>
+              {% else %}<span class="tiny muted">Cancelled</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}<tr><td colspan="6"><div class="empty" style="padding:20px">No invoices yet.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>How payment works</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🔒</span><span class="grow"><strong>Hosted checkout</strong><small>You are redirected to a payment provider; card details never touch Live Kidz.</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">🧾</span><span class="grow"><strong>Instant receipt</strong><small>Payment status and reference are stored for reconciliation.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🔁</span><span class="grow"><strong>Safe retries</strong><small>Idempotency keys prevent duplicate charges.</small></span></div>
+      </div>
+    </div>
+    <div class="alert alert-sun"><span>💡</span><p><strong>Need a plan?</strong> Speak to the centre administrator about sibling discounts, half-day options or a payment arrangement.</p></div>
+    <div class="mascot-note"><span class="mascot">🐢</span><span><strong>This is a demo.</strong><br>“Pay now” simulates settlement. No money moves and no card is charged.</span></div>
+  </div>
+</div>
+{% endblock %}

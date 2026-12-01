@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Service health{% endblock %}
+{% block page_title %}Service health{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Service health</h2><p>Live checks for the demo platform. Payment and external delivery are simulated.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('platform_home') }}">← Platform overview</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Notifications</span><span class="stat-icon">🔔</span></div><span class="stat-value">{{ counts.notifications }}</span><span class="stat-meta">{{ counts.unread }} unread</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Play sessions</span><span class="stat-icon teal">🎮</span></div><span class="stat-value">{{ counts.sessions }}</span><span class="stat-meta">completed</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Audit events</span><span class="stat-icon sun">🧾</span></div><span class="stat-value">{{ counts.audits }}</span><span class="stat-meta">attributed actions</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Database</span><span class="stat-icon coral">🗄️</span></div><span class="stat-value" style="font-size:1.25rem">SQLite</span><span class="stat-meta">demo store responding</span></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Checks</h2><span class="badge badge-ok">Demo</span></div>
+  <div class="list">
+    {% for name, status, detail, tone in checks %}
+    <div class="list-row">
+      <span class="tile-icon {{ 'sun' if tone == 'warn' else 'teal' }}">{{ '⚠️' if tone == 'warn' else '✅' }}</span>
+      <span class="grow"><strong>{{ name }}</strong><small>{{ detail }}</small></span>
+      <span class="badge {{ 'badge-warn' if tone == 'warn' else 'badge-ok' }}">{{ status }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card">
+    <div class="card-head"><h2>Operational notes</h2></div>
+    <div class="list">
+      <div class="list-row"><span class="tile-icon">🔔</span><span class="grow"><strong>In-app notifications</strong><small>Delivery is recorded inside the portal; email and push are disabled in the demo.</small></span></div>
+      <div class="list-row"><span class="tile-icon teal">💳</span><span class="grow"><strong>Payments</strong><small>Invoice settlement is simulated with no external provider call.</small></span></div>
+      <div class="list-row"><span class="tile-icon sun">🖼️</span><span class="grow"><strong>Media</strong><small>Evidence is represented by private notes; no public media URLs are generated.</small></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Health endpoint</h2></div>
+    <p class="small muted">A machine-readable status is available for uptime checks.</p>
+    <p class="chip" style="margin:12px 0">GET /healthz</p>
+    <a class="btn btn-soft btn-block" href="{{ url_for('healthz') }}" target="_blank" rel="noopener">Open health endpoint</a>
+  </div>
+</div>
+{% endblock %}

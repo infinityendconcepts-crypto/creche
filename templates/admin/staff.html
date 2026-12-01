@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Staff & people{% endblock %}
+{% block page_title %}Staff & people{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Staff & people</h2><p>Invite teachers and administrators, manage access, and see linked guardian accounts.</p></div>
+  <a class="btn" href="#invite">＋ Invite a person</a>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Centre team</h2><p class="muted">{{ staff|length }} staff accounts</p></div></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>Status</th><th class="actions"></th></tr></thead>
+          <tbody>
+            {% for s in staff %}
+            <tr>
+              <td><span class="row" style="gap:9px"><span class="avatar avatar-sm">{{ s.first_name|initials(s.last_name) }}</span><span><strong>{{ s.first_name }} {{ s.last_name }}</strong><br><small class="muted">{{ s.job_title or role_labels[s.role] }}</small></span></span></td>
+              <td><span class="badge {{ 'badge-teal' if s.role == 'teacher' else '' }}">{{ role_labels[s.role] }}</span></td>
+              <td class="small muted">{{ s.email }}<br>{{ s.phone }}</td>
+              <td><span class="badge {{ 'badge-ok' if s.status == 'active' else 'badge-muted' }}">{{ s.status }}</span></td>
+              <td class="actions">
+                {% if s.role != 'centre_admin' %}
+                <form method="post" action="{{ url_for('admin_staff_status', user_id=s.id) }}" data-confirm="{{ 'Revoke access for ' ~ s.first_name ~ '?' if s.status == 'active' else 'Restore access for ' ~ s.first_name ~ '?' }}">
+                  <button class="btn btn-sm {{ 'btn-danger' if s.status == 'active' else 'btn-soft' }}" type="submit">{{ 'Revoke' if s.status == 'active' else 'Restore' }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Guardian accounts</h2><p class="muted">{{ parents|length }} parent logins</p></div></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Guardian</th><th>Email</th><th>Children</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for p in parents %}
+            <tr>
+              <td><strong>{{ p.first_name }} {{ p.last_name }}</strong></td>
+              <td class="small muted">{{ p.email }}</td>
+              <td><span class="badge">{{ p.children }} linked</span></td>
+              <td><span class="badge {{ 'badge-ok' if p.status == 'active' else 'badge-muted' }}">{{ p.status }}</span></td>
+            </tr>
+            {% else %}<tr><td colspan="4"><div class="empty" style="padding:18px">No guardian accounts yet.</div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="card" id="invite">
+      <summary style="cursor:pointer;font-weight:800">＋ Invite a staff member or guardian</summary>
+      <form method="post" action="{{ url_for('admin_create_staff') }}" style="margin-top:16px">
+        <div class="form-grid">
+          <div class="field"><label for="first_name">First name</label><input class="input" id="first_name" name="first_name" required></div>
+          <div class="field"><label for="last_name">Surname</label><input class="input" id="last_name" name="last_name" required></div>
+          <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required></div>
+          <div class="field"><label for="role">Role</label>
+            <select class="select" id="role" name="role" required>
+              <option value="teacher">Teacher / assistant</option>
+              <option value="centre_admin">Centre administrator</option>
+              <option value="parent">Parent / guardian</option>
+            </select>
+          </div>
+          <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone"></div>
+          <div class="field"><label for="job_title">Job title</label><input class="input" id="job_title" name="job_title" placeholder="e.g. Assistant teacher"></div>
+          <div class="field full"><label for="password">Temporary password</label><input class="input" id="password" name="password" placeholder="Leave blank to use the demo password"></div>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn" type="submit">Create invitation</button><span class="form-note">Staff receive MFA in production; access is revoked immediately when employment ends.</span></div>
+      </form>
+    </details>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Permissions</h2></div>
+      <div class="list">
+        {% for role, scope in [
+          ('Platform admin','Tenants, plans and service health; no routine child records.'),
+          ('Centre admin','Enrolment, staff, classes, fees, permissions and reports.'),
+          ('Teacher','Assigned classes: register, plans, observations and family messages.'),
+          ('Parent','Linked children: progress, materials, messages, consent, fees and pick-up.'),
+          ('Child play','Restricted games only: no chat, purchases or external links.')
+        ] %}
+        <div class="list-row">
+          <span class="tile-icon {{ 'coral' if role == 'Child play' else 'teal' }}">{{ '🎈' if role == 'Child play' else '🔐' }}</span>
+          <span class="grow"><strong>{{ role }}</strong><small>{{ scope }}</small></span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="alert alert-purple"><span>🛡️</span><p><strong>Least privilege by default.</strong> Relationship and tenant checks run on every request. Revoked users lose access immediately.</p></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Class teachers</h2></div>
+      {% for c in classes %}
+      <div class="list-row">
+        <span class="tile-icon {{ c.colour }}">{{ '🎨' }}</span>
+        <span class="grow"><strong>{{ c.name }}</strong><small>{{ c.age_group }}</small></span>
+        <span class="badge badge-muted">Room {{ c.room.replace('Room ','') if c.room else '—' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}More{% endblock %}
+{% block page_title %}More{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>More for your family</h2><p>Consent, notices, incident reports and quick links.</p></div><a class="btn btn-ghost" href="{{ url_for('parent_home') }}">Back home</a></div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Consent</h2><span class="badge badge-muted">Per child</span></div>
+      {% for c in children %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--line-2)">
+        <div class="row-between"><strong>{{ c.first_name }} {{ c.last_name }}</strong><span class="chip">{{ c.class_name }}</span></div>
+        <div class="stack" style="gap:6px;margin-top:8px">
+          {% for con in consents[c.id] %}
+          <div class="row-between">
+            <span class="small">{{ con.consent_type }}</span>
+            <form method="post" action="{{ url_for('update_consent', child_id=c.id) }}">
+              <input type="hidden" name="consent_type" value="{{ con.consent_type }}">
+              <input type="hidden" name="granted" value="{{ 0 if con.granted else 1 }}">
+              <button class="btn btn-sm {{ 'btn-ghost' if con.granted else 'btn-soft' }}" type="submit">{{ 'Granted ✓' if con.granted else 'Not granted' }}</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <p class="form-note" style="margin-top:8px">Media consent is separate from enrolment consent and can be withdrawn at any time.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Incident reports</h2></div>
+      {% for i in incidents %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon coral">📋</span>
+        <span class="grow"><strong>{{ i.first_name }} · {{ i.incident_type }}</strong><small>{{ i.day|shortdate }} · {{ i.description }}</small><small class="muted">{{ i.action_taken }}</small></span>
+        {% if i.guardian_ack_at %}
+        <span class="badge badge-ok">Acknowledged</span>
+        {% else %}
+        <form method="post" action="{{ url_for('acknowledge_incident', incident_id=i.id) }}"><button class="btn btn-soft btn-sm" type="submit">Acknowledge</button></form>
+        {% endif %}
+      </div>
+      {% else %}<p class="muted small">No incident reports. That is good news.</p>{% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Health sessions</h2><p class="muted">Wellness notes from the centre</p></div><a class="link-btn" href="{{ url_for('parent_health') }}">All health records</a></div>
+      {% for h in health_sessions %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon {{ 'coral' if h.severity == 'severe' else ('sun' if h.severity == 'moderate' else 'teal') }}">🩺</span>
+        <span class="grow"><strong>{{ h.first_name }} · {{ h.title }}</strong><small>{{ h.day|shortdate }} · {{ h.severity }}{% if h.symptoms %} · {{ h.symptoms }}{% endif %}</small></span>
+        <span class="badge {{ 'badge-ok' if h.status == 'resolved' else ('badge-warn' if h.status == 'monitoring' else 'badge-teal') }}">{{ health_statuses.get(h.status, h.status) }}</span>
+      </div>
+      {% else %}<p class="muted small">No health sessions recorded.</p>{% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Centre notices</h2></div>
+      {% for a in announcements %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon sun">📣</span>
+        <span class="grow"><strong>{{ a.title }}</strong><small>{{ a.body }}</small><span class="tiny muted">{{ a.created_at|shortdate }}</span></span>
+      </div>
+      {% else %}<p class="muted small">No notices yet.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Quick links</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_pickup') }}">🪪 Authorised pick-up</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('absence_notices') }}">✉️ Report an absence</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_health') }}">🩺 Health & wellbeing</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_fees') }}">💳 Fees & invoices</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_learning') }}">📚 Learning & materials</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_children') }}">🧒 My children</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Your account</h2></div>
+      <div class="row" style="gap:10px"><span class="avatar">{{ user.first_name|initials(user.last_name) }}</span><div><strong>{{ user.first_name }} {{ user.last_name }}</strong><br><small class="muted">{{ user.email }}</small></div></div>
+      <div class="divider"></div>
+      <p class="small muted">Need to change your details? Contact {{ centre.email or 'the centre office' }}.</p>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('logout') }}" style="margin-top:10px"><span aria-hidden="true">🚪</span> Sign out</a>
+    </div>
+
+    <div class="alert alert-purple"><span>🔐</span><p><strong>Your privacy.</strong> You can request access, correction or deletion subject to lawful retention. Sensitive information stays inside the authenticated portal.</p></div>
+  </div>
+</div>
+{% endblock %}

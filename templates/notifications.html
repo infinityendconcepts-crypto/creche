@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Inbox{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Notifications</h2><p>In-app inbox for learning updates, attendance, messages, fees and centre notices.</p></div>
+  <form method="post" action="{{ url_for('read_all_notifications') }}"><button class="btn btn-ghost btn-sm" type="submit">Mark all read</button></form>
+</div>
+<div class="card flush">
+  {% if items %}
+  <div class="list" style="padding:4px 20px">
+    {% for n in items %}
+    <form method="post" action="{{ url_for('read_notification', nid=n.id) }}">
+      <button class="list-row list-link" type="submit" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line-2);text-align:left;cursor:pointer;padding:13px 0">
+        <span class="tile-icon {{ 'sun' if n.kind == 'finance' else ('coral' if n.kind == 'message' else 'teal') }}">{{ '💳' if n.kind == 'finance' else ('💬' if n.kind == 'message' else ('🎮' if n.kind == 'learning' else '🔔')) }}</span>
+        <span class="grow">
+          <strong>{{ n.title }}{% if not n.read_at %} <span class="dot dot-danger" aria-label="Unread"></span>{% endif %}</strong>
+          <small>{{ n.body }}</small>
+        </span>
+        <span class="tiny muted nowrap">{{ n.created_at|shortdate }}</span>
+      </button>
+    </form>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty-emoji">🔔</span><strong>All quiet</strong><p>New notifications will appear here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

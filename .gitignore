@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local database and runtime data
+livekidz.db
+livekidz.db-*
+uploads/videos/*
+!uploads/videos/.gitkeep
+
+# Secrets and local config
+.env
+*.env
+
+# Logs
+*.log

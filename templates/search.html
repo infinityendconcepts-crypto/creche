@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block page_title %}Search{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Results for “{{ term or 'everything' }}”</h2><p>Search children, learning modules and conversations you can access.</p></div>
+</div>
+<div class="stack">
+  {% if results.children %}
+  <div class="card">
+    <div class="card-head"><h2>🧒 Children</h2><span class="badge">{{ results.children|length }}</span></div>
+    <div class="list">
+      {% for c in results.children %}
+      <a class="list-row list-link" href="{{ url_for('child_profile', child_id=c.id) }}">
+        <span class="tile-icon">{{ '👧' if c.gender == 'F' else '👦' }}</span>
+        <span class="grow"><strong>{{ c.first_name }} {{ c.last_name }}</strong><small>{{ c.age_group }} · {{ c.allergies or 'No recorded allergies' }}</small></span>
+        <span class="badge badge-muted">{{ c.status }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if results.modules %}
+  <div class="card">
+    <div class="card-head"><h2>📚 Learning modules</h2><span class="badge">{{ results.modules|length }}</span></div>
+    <div class="list">
+      {% for m in results.modules %}
+      <a class="list-row list-link" href="{{ url_for('module_detail', module_id=m.id) }}">
+        <span class="tile-icon sun">📖</span>
+        <span class="grow"><strong>{{ m.title }}</strong><small>{{ m.theme or 'No theme' }} · {{ m.term }}</small></span>
+        <span class="badge {{ 'badge-ok' if m.status == 'published' else 'badge-muted' }}">{{ m.status }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if results.threads %}
+  <div class="card">
+    <div class="card-head"><h2>💬 Conversations</h2><span class="badge">{{ results.threads|length }}</span></div>
+    <div class="list">
+      {% for t in results.threads %}
+      <a class="list-row list-link" href="{{ url_for('thread_view', thread_id=t.id) }}">
+        <span class="tile-icon teal">💬</span>
+        <span class="grow"><strong>{{ t.subject }}</strong><small>{{ t.last_message_at|shortdate }}</small></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not results.children and not results.modules and not results.threads %}
+  <div class="card empty"><span class="empty-emoji">🔎</span><strong>No matches</strong><p>Try a child's first name, a module title or part of a subject line.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

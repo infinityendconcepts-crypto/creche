@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Messages</h2><p>Private teacher–guardian conversations and class updates. No child-to-child messaging.</p></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card flush">
+    <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Conversations</h2><p class="muted">{{ threads|length }} threads</p></div></div>
+    <div class="list" style="padding:0 20px">
+      {% for t in threads %}
+      <a class="list-row list-link" href="{{ url_for('thread_view', thread_id=t.id) }}">
+        <span class="avatar avatar-sm">{{ t.last_sender.split(' ')[0][:1] if t.last_sender else '💬' }}{{ t.last_sender.split(' ')[1][:1] if t.last_sender and t.last_sender.split(' ')|length > 1 else '' }}</span>
+        <span class="grow"><strong>{{ t.subject }}</strong><small>{{ t.last_sender or 'No messages' }}: {{ (t.last_body or '')[:64] }}{% if t.last_body and t.last_body|length > 64 %}…{% endif %}</small></span>
+        <span class="tiny muted nowrap">{{ t.last_at|shortdate if t.last_at else '' }}</span>
+      </a>
+      {% else %}
+      <div class="empty"><span class="empty-emoji">💬</span><strong>No conversations yet</strong><p>Start a private conversation with your child’s teacher.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>New conversation</h2></div>
+      <form method="post" action="{{ url_for('start_thread') }}">
+        <div class="field"><label>To</label>
+          <select class="select" name="recipient_id" required>
+            <option value="">Choose a person…</option>
+            {% for p in people %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }} · {{ role_labels[p.role] }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field"><label>Subject</label><input class="input" name="subject" placeholder="e.g. Amara’s reading progress" required></div>
+        <div class="field"><label>Message</label><textarea class="textarea" name="body" placeholder="Write a private message…" required></textarea></div>
+        <button class="btn btn-block" type="submit" style="margin-top:12px">Send message</button>
+      </form>
+    </div>
+
+    <div class="alert alert-teal"><span>🔒</span><p><strong>Private by design.</strong> Messages are visible only to participants. Staff can escalate concerns to management.</p></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Message tips</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🕒</span><span class="grow"><strong>Office hours</strong><small>Replies usually within one working day.</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">📎</span><span class="grow"><strong>Attachments</strong><small>Photos require separate media consent.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🌍</span><span class="grow"><strong>Language</strong><small>Translation drafts are available on request.</small></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

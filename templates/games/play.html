@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5638A5">
+  <title>{{ game.title }} · Live Kidz play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="play-body">
+<main class="play-shell">
+  <header class="play-top">
+    <a class="brand" href="{{ url_for('play_home') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-label="Live Kidz mascot">
+          <rect width="48" height="48" rx="15" fill="#FFD166"/>
+          <circle cx="16" cy="21" r="3.2" fill="#1F2937"/>
+          <circle cx="32" cy="21" r="3.2" fill="#1F2937"/>
+          <path d="M15 30c3.5 4 14.5 4 18 0" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="10" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+          <circle cx="38" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>Live Kidz play</strong><small>{{ game.title }}</small></span>
+    </a>
+    <span class="play-child"><span class="avatar avatar-sm">{{ child.first_name|initials(child.last_name) }}</span>{{ child.first_name }}</span>
+    <form method="post" action="{{ url_for('exit_play') }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Grown-ups: exit</button>
+    </form>
+  </header>
+
+  <section class="play-stage">
+    <div class="play-head">
+      <p class="eyebrow">{{ game.code }} · {{ game.category }}</p>
+      <h1>{{ game.emoji }} {{ game.title }}</h1>
+      <p>{{ game.objective }}</p>
+    </div>
+
+    <div id="game-root"
+         data-template="{{ game.template }}"
+         data-code="{{ game.code }}"
+         data-title="{{ game.title }}"
+         data-child-name="{{ child.first_name }}"
+         data-complete-url="{{ url_for('complete_game', code=game.code) }}"
+         data-play-home="{{ url_for('play_home') }}"
+         data-exit-url="{{ url_for('exit_play') }}"></div>
+
+    <div id="game-feedback" class="play-feedback" role="status" aria-live="polite"></div>
+
+    <div class="play-actions" id="game-actions"></div>
+
+    <div class="play-progress" id="game-progress" hidden>
+      <span id="progress-label">Question 1</span>
+      <span class="progress"><span id="progress-bar" style="width:0%"></span></span>
+    </div>
+
+    <label class="check" for="support-toggle" style="justify-content:center;margin-top:18px">
+      <input type="checkbox" id="support-toggle"> I had a grown-up’s help
+    </label>
+
+    <p class="form-note" style="text-align:center;margin-top:8px">No timer, no streaks and no scores to beat. Hints are always okay.</p>
+  </section>
+</main>
+
+<script id="game-payload" type="application/json">{{ payload|tojson }}</script>
+<script src="{{ url_for('static', filename='js/games.js') }}"></script>
+</body>
+</html>

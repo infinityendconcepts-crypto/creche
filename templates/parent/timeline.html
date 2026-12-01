@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ child.first_name }}’s timeline{% endblock %}
+{% block page_title %}Daily timeline{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="child-card">
+    <span class="child-avatar {{ 'teal' if child.gender == 'M' else 'coral' }}">{{ '👦' if child.gender == 'M' else '👧' }}</span>
+    <div><h2>{{ child.first_name }} {{ child.last_name }}</h2><p class="muted">{{ child.class_name }} · last 7 days</p></div>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('parent_home') }}">Back home</a>
+</div>
+
+{% for day in days %}
+<div class="card" style="margin-bottom:14px">
+  <div class="card-head"><h2>{{ day.day|nice_day }} <span class="muted small">{{ day.day|shortdate }}</span></h2>
+    {% if day.attendance %}<span class="badge {{ 'badge-ok' if day.attendance.status in ('present','collected') else ('badge-warn' if day.attendance.status == 'late' else 'badge-danger') }}">{{ day.attendance.status }}</span>{% endif %}
+  </div>
+  <div class="timeline">
+    {% if day.attendance and day.attendance.check_in %}
+    <div class="tl-item"><span class="tl-icon">✅</span><div class="tl-body"><strong>Checked in</strong><p>{{ day.attendance.check_in }}{% if day.attendance.check_out %} · collected {{ day.attendance.check_out }}{% endif %}</p></div></div>
+    {% endif %}
+    {% for c in day.care %}
+    <div class="tl-item"><span class="tl-icon">{{ '🍎' if c.entry_type == 'Meal' else ('😴' if c.entry_type == 'Nap' else ('📚' if c.entry_type == 'Learning' else '📝')) }}</span><div class="tl-body"><strong>{{ c.entry_type }}</strong><p>{{ c.detail }}</p><span class="tl-time">{{ c.logged_at|clock }}</span></div></div>
+    {% endfor %}
+    {% for o in day.observations %}
+    <div class="tl-item"><span class="tl-icon">🌱</span><div class="tl-body"><strong>{{ o.milestone }}</strong><p>{{ o.domain }} · {{ levels[o.level] }}{% if o.note %} · {{ o.note }}{% endif %}</p></div></div>
+    {% endfor %}
+    {% for h in day.health %}
+    <div class="tl-item"><span class="tl-icon">{{ '🌡️' if h.session_type == 'illness' else ('⚠️' if h.session_type == 'allergy' else '💊') }}</span><div class="tl-body"><strong>{{ h.title }}</strong><p>{{ health_types.get(h.session_type, h.session_type) }} · {{ h.severity }}{% if h.action_taken %} · {{ h.action_taken }}{% endif %}</p><span class="tl-time">{{ health_statuses.get(h.status, h.status) }}</span></div></div>
+    {% endfor %}
+    {% if not day.attendance and not day.care and not day.observations and not day.health %}
+    <p class="muted small">No entries.</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="card empty"><span class="empty-emoji">📅</span><strong>No timeline entries yet</strong><p>Updates from the teaching team will appear here.</p></div>
+{% endfor %}
+{% endblock %}

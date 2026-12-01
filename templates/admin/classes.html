@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block page_title %}Classes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Classes & rooms</h2><p>Age groups, capacity, class teachers and room assignments.</p></div>
+  <a class="btn" href="#new-class">＋ New class</a>
+</div>
+
+<div class="grid grid-3">
+  {% for c in classes %}
+  <div class="card module-card {{ c.colour }}">
+    <div class="row-between">
+      <span class="game-emoji">{{ '🐝' if 'Bee' in c.name else ('🦁' if 'Lion' in c.name else ('🌈' if 'Rainbow' in c.name else ('🦉' if 'Owl' in c.name else '🚀'))) }}</span>
+      <span class="badge">{{ c.age_group }}</span>
+    </div>
+    <h3>{{ c.name }}</h3>
+    <p>{{ c.room or 'Room TBC' }} · {{ c.teacher_name or 'No teacher assigned' }}</p>
+    <div>
+      <div class="row-between tiny muted" style="margin-bottom:4px"><span>{{ c.enrolled }} of {{ c.capacity }} places</span><span>{{ ((c.enrolled / c.capacity) * 100)|round|int }}%</span></div>
+      <div class="progress {{ 'teal' if c.colour == 'teal' else ('sun' if c.colour == 'sunshine' else ('coral' if c.colour == 'coral' else '')) }}"><span style="width:{{ ((c.enrolled / c.capacity) * 100)|round|int }}%"></span></div>
+    </div>
+    <div class="row" style="margin-top:auto">
+      {% if c.allergies %}<span class="badge badge-coral">⚠ {{ c.allergies }} care plans</span>{% endif %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('class_detail', class_id=c.id) }}">Open</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty"><span class="empty-emoji">🎨</span><strong>No classes yet</strong><p>Create your first class below.</p></div>
+  {% endfor %}
+</div>
+
+<details class="card" id="new-class" style="margin-top:18px">
+  <summary style="cursor:pointer;font-weight:800">＋ Create a class</summary>
+  <form method="post" action="{{ url_for('admin_create_class') }}" style="margin-top:16px">
+    <div class="form-grid">
+      <div class="field"><label for="name">Class name</label><input class="input" id="name" name="name" required placeholder="e.g. Sunny Seahorses"></div>
+      <div class="field"><label for="age_group">Age group</label>
+        <select class="select" id="age_group" name="age_group" required>
+          {% for a in ['1–2 years','2–3 years','3–4 years','4–5 years','5–6 years'] %}<option>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label for="capacity">Capacity</label><input class="input" id="capacity" name="capacity" type="number" min="1" max="40" value="16"></div>
+      <div class="field"><label for="teacher_id">Class teacher</label>
+        <select class="select" id="teacher_id" name="teacher_id"><option value="">Unassigned</option>{% for t in teachers %}<option value="{{ t.id }}">{{ t.first_name }} {{ t.last_name }}</option>{% endfor %}</select>
+      </div>
+      <div class="field"><label for="room">Room</label><input class="input" id="room" name="room" placeholder="Room 6"></div>
+      <div class="field"><label for="colour">Colour</label>
+        <select class="select" id="colour" name="colour"><option value="purple">Purple</option><option value="teal">Teal</option><option value="sunshine">Sunshine</option><option value="coral">Coral</option></select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Create class</button></div>
+  </form>
+</details>
+{% endblock %}

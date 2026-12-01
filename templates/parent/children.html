@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My children{% endblock %}
+{% block page_title %}My children{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>My children</h2><p>Profiles, daily timelines, learning and supervised play.</p></div><a class="btn btn-ghost" href="{{ url_for('absence_notices') }}">Report an absence</a></div>
+
+<div class="grid grid-3">
+  {% for c in children %}
+  <div class="card">
+    <div class="child-card">
+      <span class="child-avatar {{ 'teal' if c.gender == 'M' else 'coral' }}" style="width:64px;height:64px;font-size:1.8rem;flex-basis:64px">{{ '👦' if c.gender == 'M' else '👧' }}</span>
+      <div>
+        <h3>{{ c.first_name }} {{ c.last_name }}</h3>
+        <span class="meta">{{ c.class_name }} · {{ c.age_group }}</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="row" style="gap:6px">
+      <span class="chip">{{ c.dob|age }} old</span>
+      <span class="chip">{{ c.relationship }}</span>
+      {% if c.allergies %}<span class="badge badge-coral">⚠ {{ c.allergies }}</span>{% endif %}
+    </div>
+    <div class="stack" style="gap:8px;margin-top:14px">
+      <a class="btn btn-soft btn-block" href="{{ url_for('child_profile', child_id=c.id) }}">Open profile</a>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('child_timeline', child_id=c.id) }}">Today’s timeline</a>
+      <a class="btn btn-sun btn-block" href="{{ url_for('launch_play', child_id=c.id) }}">🎈 Launch play mode</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty"><span class="empty-emoji">👨‍👩‍👧</span><strong>No children linked</strong><p>Contact your centre administrator.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

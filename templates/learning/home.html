@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Learning{% endblock %}
+{% block page_title %}Learning & curriculum{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Learning modules</h2><p>Create age-group curricula, publish to families, and track materials and acknowledgements.</p></div>
+  <a class="btn" href="#new-module">＋ New module</a>
+</div>
+
+<div class="row" style="margin-bottom:16px">
+  <span class="pill active">All modules</span>
+  <span class="pill">📝 Draft {{ modules|selectattr('status','equalto','draft')|list|length }}</span>
+  <span class="pill">🔎 Review {{ modules|selectattr('status','equalto','review')|list|length }}</span>
+  <span class="pill">✅ Published {{ modules|selectattr('status','equalto','published')|list|length }}</span>
+  <span class="pill">🗄️ Archived {{ modules|selectattr('status','equalto','archived')|list|length }}</span>
+</div>
+
+<div class="grid grid-3">
+  {% for m in modules %}
+  <div class="card module-card {{ m.colour }}">
+    <div class="row-between">
+      <span class="badge {{ 'badge-ok' if m.status == 'published' else ('badge-warn' if m.status == 'review' else 'badge-muted') }}">{{ m.status }}</span>
+      <span class="tiny muted">v{{ m.version }}</span>
+    </div>
+    <h3>{{ m.title }}</h3>
+    <p>{{ m.objective }}</p>
+    <div class="module-meta">
+      <span class="chip">🎨 {{ m.class_name }}</span>
+      <span class="chip">📖 {{ m.lessons }} lessons</span>
+      <span class="chip">🎬 {{ m.videos }} videos</span>
+      <span class="chip">🧺 {{ m.requirements }} items</span>
+    </div>
+    <div class="row" style="margin-top:auto">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('module_detail', module_id=m.id) }}">Open module</a>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('ai_studio', module_id=m.id) }}">✨ Studio</a>
+      {% if m.status == 'draft' or m.status == 'review' %}
+      <form method="post" action="{{ url_for('publish_module', module_id=m.id) }}" data-confirm="Publish {{ m.title }} and notify every eligible guardian?"><button class="btn btn-teal btn-sm" type="submit">Publish</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty"><span class="empty-emoji">📚</span><strong>No modules yet</strong><p>Create a draft module to get started.</p></div>
+  {% endfor %}
+</div>
+
+<details class="card" id="new-module" style="margin-top:18px">
+  <summary style="cursor:pointer;font-weight:800">＋ Create a learning module</summary>
+  <form method="post" action="{{ url_for('create_module') }}" style="margin-top:16px">
+    <div class="form-grid">
+      <div class="field"><label for="title">Module title</label><input class="input" id="title" name="title" required placeholder="e.g. Colours & Shapes"></div>
+      <div class="field"><label for="classroom_id">Class</label>
+        <select class="select" id="classroom_id" name="classroom_id">{% for c in classes %}<option value="{{ c.id }}">{{ c.name }} · {{ c.age_group }}</option>{% endfor %}</select>
+      </div>
+      <div class="field"><label for="theme">Theme</label><input class="input" id="theme" name="theme" placeholder="e.g. World of colour"></div>
+      <div class="field"><label for="term">Term</label><input class="input" id="term" name="term" placeholder="Term 4"></div>
+      <div class="field"><label for="age_group">Age group</label><input class="input" id="age_group" name="age_group" placeholder="3–4 years"></div>
+      <div class="field"><label for="colour">Colour</label><select class="select" id="colour" name="colour"><option value="purple">Purple</option><option value="teal">Teal</option><option value="sunshine">Sunshine</option><option value="coral">Coral</option></select></div>
+      <div class="field"><label for="start_date">Start date</label><input class="input" id="start_date" name="start_date" type="date" value="{{ today }}"></div>
+      <div class="field"><label for="end_date">End date</label><input class="input" id="end_date" name="end_date" type="date"></div>
+      <div class="field full"><label for="objective">Learning objective</label><input class="input" id="objective" name="objective" placeholder="What should children explore or practise?"></div>
+      <div class="field full"><label for="description">Description</label><textarea class="textarea" id="description" name="description" placeholder="A short overview for teachers and families"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Save draft module</button><span class="form-note">Draft stays private until you publish.</span></div>
+  </form>
+</details>
+{% endblock %}

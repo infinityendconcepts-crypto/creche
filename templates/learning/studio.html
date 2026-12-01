@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}AI Studio · {{ module.title }}{% endblock %}
+{% block page_title %}Learning studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>✨ Learning studio</h2>
+    <p>Generate a lesson, story pack or playable game from a prompt. Every draft is reviewed before it reaches children or families.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('module_detail', module_id=module.id) }}">← {{ module.title }}</a>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Generate something new</h2><p class="muted">Write what you want to teach. The assistant drafts the structure; you keep control.</p></div>
+        <span class="badge {{ 'badge-ok' if ai_enabled else 'badge-muted' }}">{{ 'AI API connected' if ai_enabled else 'Offline generator' }}</span>
+      </div>
+      <form method="post" action="{{ url_for('generate_content', module_id=module.id) }}">
+        <div class="form-grid">
+          <div class="field full"><label for="prompt">Your prompt</label>
+            <textarea class="textarea" id="prompt" name="prompt" rows="4" placeholder="e.g. A playful lesson about sharing toys for my 3–4 year olds" required></textarea>
+          </div>
+          <div class="field"><label for="kind">Create</label>
+            <select class="select" id="kind" name="kind">
+              {% for value, label in generation_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field"><label for="category">Category</label>
+            <select class="select" id="category" name="category">
+              {% for c in categories %}<option value="{{ c }}" {% if c == module.theme %}selected{% endif %}>{{ c }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field"><label for="age_min">Minimum age</label><input class="input" id="age_min" name="age_min" type="number" min="1" max="7" value="3"></div>
+          <div class="field"><label for="age_max">Maximum age</label><input class="input" id="age_max" name="age_max" type="number" min="1" max="7" value="6"></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn btn-teal" type="submit">✨ Generate draft</button>
+          <span class="form-note">No ads, chat, rankings, timers or purchases are ever generated.</span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Drafts & generated content</h2><p class="muted">Review the preview, then add it to the module or game library.</p></div><span class="badge">{{ generations|length }}</span></div>
+      {% for g in generations %}
+      <div class="list-row" style="align-items:flex-start;margin-bottom:10px;{{ 'outline:2px solid var(--teal);outline-offset:2px' if request.args.get('highlight') == g.id|string else '' }}">
+        <span class="tile-icon {{ 'teal' if g.status == 'applied' else ('coral' if g.status == 'discarded' else 'sun') }}">{{ '🎮' if g.kind == 'game' else ('📖' if g.kind == 'lesson' else '📚') }}</span>
+        <span class="grow">
+          <strong>{{ g.title }} <span class="chip">{{ generation_types.get(g.kind, g.kind) }}</span></strong>
+          <small class="muted">Prompt: {{ g.prompt }}</small>
+          {% if g.summary %}<small>{{ g.summary }}</small>{% endif %}
+          <small class="muted">Model: {{ g.model or 'template' }} · {{ g.created_at|shortdate }}</small>
+          {% if g.status == 'applied' and g.applied_ref %}<small class="muted">Added as {{ g.applied_ref }}</small>{% endif %}
+          <details style="margin-top:6px"><summary class="link-btn tiny" style="cursor:pointer">Preview JSON</summary>
+            <pre class="code-preview" style="overflow:auto;max-height:260px;font-size:.72rem;background:var(--soft);padding:10px;border-radius:10px">{{ g.payload|prettyjson }}</pre>
+          </details>
+        </span>
+        <div class="stack" style="gap:6px;min-width:110px">
+          <span class="badge {{ 'badge-ok' if g.status == 'applied' else ('badge-muted' if g.status == 'discarded' else 'badge-warn') }}">{{ g.status }}</span>
+          {% if g.status == 'draft' %}
+          <form method="post" action="{{ url_for('apply_generation', module_id=module.id, gen_id=g.id) }}">
+            <button class="btn btn-teal btn-sm" type="submit">Use draft</button>
+          </form>
+          <form method="post" action="{{ url_for('discard_generation', module_id=module.id, gen_id=g.id) }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Discard</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:20px"><span class="empty-emoji">✨</span><strong>No drafts yet</strong><p>Describe a lesson, story or game above to get started.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Safe by design</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon teal">🔒</span><span class="grow"><strong>Private workspace</strong><small>Drafts stay inside this centre until you publish.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">👩‍🏫</span><span class="grow"><strong>Teacher review</strong><small>Nothing reaches children or families automatically.</small></span></div>
+        <div class="list-row"><span class="tile-icon coral">🚫</span><span class="grow"><strong>No pressure mechanics</strong><small>No timers, streaks, ads, chat or public rankings.</small></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Games in this centre</h2><span class="badge badge-teal">{{ games|length }}</span></div>
+      {% for g in games %}
+      <div class="list-row"><span class="tile-icon">🎮</span><span class="grow"><strong>{{ g.title }}</strong><small class="muted">{{ g.code }}</small></span></div>
+      {% else %}<p class="muted small">No games generated yet.</p>{% endfor %}
+      <a class="btn btn-soft btn-block" href="{{ url_for('games_catalogue') }}" style="margin-top:8px">Open game library</a>
+    </div>
+
+    <div class="alert alert-purple"><span>💡</span><p><strong>Try a prompt.</strong> “A counting game about dinosaurs”, “A story pack about kindness” or “Five daily lessons about water safety”.</p></div>
+  </div>
+</div>
+{% endblock %}

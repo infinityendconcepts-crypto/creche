@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My classes{% endblock %}
+{% block page_title %}My classes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Classes</h2><p>Open a class to see the register, learning modules and assigned games.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('attendance_board') }}">Open register</a>
+</div>
+<div class="grid grid-3">
+  {% for c in classes %}
+  <div class="card module-card {{ c.colour }}">
+    <div class="row-between">
+      <span class="game-emoji">{{ '🐝' if 'Bee' in c.name else ('🦁' if 'Lion' in c.name else ('🌈' if 'Rainbow' in c.name else ('🦉' if 'Owl' in c.name else '🚀'))) }}</span>
+      <span class="badge">{{ c.age_group }}</span>
+    </div>
+    <h3>{{ c.name }}</h3>
+    <p>{{ c.room or 'Room TBC' }} · capacity {{ c.capacity }}</p>
+    <div class="row" style="margin-top:auto">
+      <span class="chip">🧒 {{ c.enrolled }} enrolled</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('class_detail', class_id=c.id) }}">Open class</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty"><span class="empty-emoji">🎨</span><strong>No classes yet</strong><p>Ask your centre administrator to assign you to a class.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

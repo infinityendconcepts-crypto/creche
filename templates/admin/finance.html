@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Fees & payments</h2><p>Fee schedules, invoices, receipts and reconciliation. Card details are never stored.</p></div>
+  <form method="post" action="{{ url_for('generate_invoices') }}"><button class="btn" type="submit">＋ Generate this month’s invoices</button></form>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Billed</span><span class="stat-icon">🧾</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.billed|money }}</span><span class="stat-meta">all invoices</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Collected</span><span class="stat-icon teal">✅</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.paid|money }}</span><span class="stat-meta">{{ ((totals.paid / totals.billed) * 100)|round|int if totals.billed else 0 }}% of billed</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Due</span><span class="stat-icon sun">🕒</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.due|money }}</span><span class="stat-meta">not yet overdue</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Overdue</span><span class="stat-icon coral">⚠️</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.overdue|money }}</span><span class="stat-meta">follow up with guardians</span></div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="card flush">
+    <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Invoices</h2><p class="muted">{{ invoices|length }} records · newest first</p></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Child</th><th>Period</th><th class="num">Amount</th><th>Due</th><th>Status</th><th class="actions"></th></tr></thead>
+        <tbody>
+          {% for i in invoices %}
+          <tr>
+            <td><strong>{{ i.first_name }} {{ i.last_name }}</strong><br><small class="muted">{{ i.class_name }}</small></td>
+            <td class="small">{{ i.period }}</td>
+            <td class="num">{{ i.amount_cents|money }}</td>
+            <td class="small">{{ i.due_date|shortdate }}</td>
+            <td>
+              <span class="badge {{ 'badge-ok' if i.status == 'paid' else ('badge-danger' if i.status == 'overdue' else ('badge-muted' if i.status == 'cancelled' else 'badge-warn')) }}">{{ invoice_statuses.get(i.status, i.status|title) }}</span>
+              <details class="status-editor">
+                <summary class="link-btn tiny" style="list-style:none;cursor:pointer">Change status</summary>
+                <form method="post" action="{{ url_for('set_invoice_status', invoice_id=i.id) }}" class="inline-form status-editor-form" style="margin-top:6px;min-width:210px">
+                  <select class="select" name="status">
+                    {% for value, label in invoice_statuses.items() %}<option value="{{ value }}" {% if i.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                  </select>
+                  <button class="btn btn-sm" type="submit">Save</button>
+                </form>
+              </details>
+            </td>
+            <td class="actions">
+              {% if i.status in ('due', 'overdue') %}
+              <details style="text-align:left">
+                <summary class="link-btn" style="list-style:none;cursor:pointer">Record payment</summary>
+                <form method="post" action="{{ url_for('record_payment', invoice_id=i.id) }}" class="inline-form" style="margin-top:8px;min-width:230px">
+                  <div class="field" style="min-width:90px"><label>Amount (c)</label><input class="input" name="amount_cents" type="number" value="{{ i.amount_cents }}"></div>
+                  <div class="field" style="min-width:80px"><label>Method</label><select class="select" name="method"><option>EFT</option><option>Card</option><option>Cash</option></select></div>
+                  <button class="btn btn-sm" type="submit">Save</button>
+                </form>
+              </details>
+              {% elif i.status == 'paid' %}<span class="tiny muted">Receipted</span>
+              {% else %}<span class="tiny muted">Cancelled</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}<tr><td colspan="6"><div class="empty" style="padding:20px">No invoices yet. Generate this month’s invoices to begin.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Fee plans</h2><a class="link-btn" href="{{ url_for('admin_fee_plans') }}">Customize</a></div>
+      {% for p in plans %}
+      <div class="list-row">
+        <span class="tile-icon teal">💳</span>
+        <span class="grow"><strong>{{ p.name }}</strong><small>{{ p.description }}</small></span>
+        <span class="badge">{{ p.amount_cents|money }}</span>
+      </div>
+      {% endfor %}
+      <p class="form-note" style="margin-top:8px">Hosted payment provider integration is planned; this demo simulates settlement.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent payments</h2></div>
+      {% for p in payments %}
+      <div class="list-row">
+        <span class="tile-icon">🧾</span>
+        <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ p.method }} · {{ p.reference }} · {{ p.paid_at|shortdate }}</small></span>
+        <span class="strong small">{{ p.amount_cents|money }}</span>
+      </div>
+      {% else %}<p class="muted small">No payments recorded yet.</p>{% endfor %}
+    </div>
+
+    <div class="alert alert-sun"><span>🔒</span><p><strong>No card data.</strong> Only payment references and settlement status are stored. Idempotency keys protect retries.</p></div>
+  </div>
+</div>
+{% endblock %}

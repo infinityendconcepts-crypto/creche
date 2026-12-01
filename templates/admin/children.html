@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Children{% endblock %}
+{% block page_title %}Children{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Children & enrolments</h2><p>Create, update and archive child records. Permanent deletion is restricted to retention workflows.</p></div>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin_staff') }}">Guardian accounts</a>
+    <a class="btn" href="#new-child">＋ Enrol a child</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <form class="inline-form" method="get" action="{{ url_for('admin_children') }}">
+    <div class="field"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ search }}" placeholder="Name or allergy"></div>
+    <div class="field"><label for="class">Class</label>
+      <select class="select" id="class" name="class">
+        <option value="">All classes</option>
+        {% for c in classes %}<option value="{{ c.id }}" {% if class_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label for="status">Status</label>
+      <select class="select" id="status" name="status">
+        {% for s in ['active','archived','all'] %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Filter</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin_children') }}">Reset</a>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Child</th><th>Class</th><th>Age</th><th>Guardians</th><th>Allergies & care</th><th>Status</th><th class="actions"></th></tr></thead>
+      <tbody>
+        {% for c in children %}
+        <tr>
+          <td>
+            <a class="row" href="{{ url_for('child_profile', child_id=c.id) }}" style="gap:9px">
+              <span class="avatar avatar-sm">{{ c.first_name|initials(c.last_name) }}</span>
+              <span><strong>{{ c.first_name }} {{ c.last_name }}</strong><br><small class="muted">{{ c.dob|shortdate }}</small></span>
+            </a>
+          </td>
+          <td><span class="chip">{{ c.class_name or 'Unassigned' }}</span></td>
+          <td class="muted">{{ c.dob|age }}</td>
+          <td>{{ c.guardians }}</td>
+          <td>
+            {% if c.allergies %}<span class="badge badge-coral">⚠ {{ c.allergies }}</span>
+            {% elif c.medical_notes %}<span class="badge badge-sun">Care note</span>
+            {% else %}<span class="muted small">None recorded</span>{% endif %}
+          </td>
+          <td><span class="badge {{ 'badge-ok' if c.status == 'active' else 'badge-muted' }}">{{ c.status }}</span></td>
+          <td class="actions"><a class="btn btn-ghost btn-sm" href="{{ url_for('child_profile', child_id=c.id) }}">Open</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="empty"><span class="empty-emoji">🧒</span><strong>No children match</strong><p>Adjust the filters or enrol a new child.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<details class="card" id="new-child" style="margin-top:18px">
+  <summary style="cursor:pointer;font-weight:800;font-size:1rem;list-style:none">＋ Enrol a new child</summary>
+  <form method="post" action="{{ url_for('admin_create_child') }}" style="margin-top:16px">
+    <div class="form-grid">
+      <div class="field"><label for="first_name">First name</label><input class="input" id="first_name" name="first_name" required></div>
+      <div class="field"><label for="last_name">Surname</label><input class="input" id="last_name" name="last_name" required></div>
+      <div class="field"><label for="dob">Date of birth</label><input class="input" id="dob" name="dob" type="date" required></div>
+      <div class="field"><label for="classroom_id">Class</label>
+        <select class="select" id="classroom_id" name="classroom_id" required>
+          {% for c in classes %}<option value="{{ c.id }}">{{ c.name }} · {{ c.age_group }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label for="gender">Gender</label>
+        <select class="select" id="gender" name="gender"><option value="">Prefer not to say</option><option value="F">Female</option><option value="M">Male</option><option value="X">Other</option></select>
+      </div>
+      <div class="field"><label for="emergency_contact">Emergency contact</label><input class="input" id="emergency_contact" name="emergency_contact" placeholder="Name · phone"></div>
+      <div class="field full"><label for="allergies">Allergies</label><input class="input" id="allergies" name="allergies" placeholder="e.g. Peanuts (severe)"></div>
+      <div class="field full"><label for="medical_notes">Medical & care notes</label><textarea class="textarea" id="medical_notes" name="medical_notes" placeholder="Care plan, medication, accessibility needs"></textarea></div>
+      <label class="check full"><input type="checkbox" name="photo_consent"> Guardian has given separate consent for photos and media</label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Create child record</button><span class="form-note">A fee plan and consent records are created automatically.</span></div>
+  </form>
+</details>
+{% endblock %}

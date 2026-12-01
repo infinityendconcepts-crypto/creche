@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ thread.subject }}{% endblock %}
+{% block page_title %}Conversation{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ thread.subject }}</h2><p class="muted">Private conversation · started {{ thread.created_at|shortdate }}</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('messages_home') }}">All messages</a>
+</div>
+
+<div class="card" style="max-width:860px">
+  <div class="chat">
+    {% for m in messages %}
+    <div class="chat-msg {{ 'mine' if m.sender_id == user.id }}">
+      <span class="avatar avatar-sm">{{ m.first_name|initials(m.last_name) }}</span>
+      <div class="chat-bubble">
+        <strong class="small">{{ m.first_name }} {{ m.last_name }}</strong>
+        <div>{{ m.body }}</div>
+        <span class="chat-meta">{{ role_labels[m.role] }} · {{ m.created_at|shortdate }} {{ m.created_at|clock }}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty-emoji">💬</span><strong>No messages yet</strong><p>Say hello below.</p></div>
+    {% endfor %}
+  </div>
+  <div class="divider"></div>
+  <form method="post" action="{{ url_for('send_message', thread_id=thread.id) }}">
+    <div class="field"><label for="body">Reply</label><textarea class="textarea" id="body" name="body" placeholder="Write a reply…" required></textarea></div>
+    <div class="row-between" style="margin-top:10px">
+      <span class="form-note">Read receipts are recorded. Sensitive information stays inside the portal.</span>
+      <button class="btn" type="submit">Send reply</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

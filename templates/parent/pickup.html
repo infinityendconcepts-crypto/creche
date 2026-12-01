@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Pick-up{% endblock %}
+{% block page_title %}Authorised pick-up{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Authorised pick-up</h2><p>Tell us who may collect your child. Staff always verify identity — codes supplement, never replace, checks.</p></div><a class="btn btn-ghost" href="{{ url_for('parent_more') }}">Back to more</a></div>
+
+<div class="grid grid-2-1">
+  <div class="card">
+    <div class="card-head"><h2>Pick-up list</h2><span class="badge">{{ people|length }}</span></div>
+    {% for p in people %}
+    <div class="list-row">
+      <span class="avatar avatar-sm">{{ p.name|initials('') }}</span>
+      <span class="grow"><strong>{{ p.name }}</strong><small>{{ p.first_name }} · {{ p.relationship }} · {{ p.phone or 'No phone' }}</small></span>
+      <span class="badge {{ 'badge-ok' if p.is_authorised else 'badge-danger' }}">{{ 'Authorised' if p.is_authorised else 'Blocked' }}</span>
+    </div>
+    {% else %}
+    <div class="empty" style="padding:18px"><span class="empty-emoji">🪪</span><strong>No pick-up people yet</strong><p>Add a trusted adult below.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Add a person</h2></div>
+      <form method="post" action="{{ url_for('add_pickup_person') }}">
+        <div class="form-grid">
+          <div class="field full"><label>Child</label>
+            <select class="select" name="child_id" required>{% for c in children %}<option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}</select>
+          </div>
+          <div class="field full"><label>Full name</label><input class="input" name="name" required></div>
+          <div class="field"><label>Relationship</label><input class="input" name="relationship" placeholder="Aunt, grandparent…"></div>
+          <div class="field"><label>Phone</label><input class="input" name="phone"></div>
+          <div class="field full"><label>ID / passport number</label><input class="input" name="id_number"></div>
+          <div class="field full"><label>Access expires on (optional)</label><input class="input" type="date" name="expires_on"></div>
+          <label class="check full"><input type="checkbox" name="authorised" checked> This person may collect my child</label>
+        </div>
+        <button class="btn btn-block" type="submit" style="margin-top:12px">Add to pick-up list</button>
+      </form>
+    </div>
+    <div class="alert alert-coral"><span>🛡️</span><p><strong>Safeguarding.</strong> If a relationship or permission changes, update this list immediately. Staff can revoke access at any time.</p></div>
+  </div>
+</div>
+{% endblock %}

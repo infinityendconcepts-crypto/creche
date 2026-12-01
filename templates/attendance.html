@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block page_title %}Register & daily care{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ day|nice_day }} register · {{ day|shortdate }}</h2>
+    <p>Mark each child present, late or absent. Change the day with the arrows to complete a past register.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('attendance_board', class=selected, day=prev_day) }}" aria-label="Previous day">←</a>
+    <span class="pill">{{ day|shortdate }}</span>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('attendance_board', class=selected, day=next_day) }}" aria-label="Next day">→</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('attendance_board', class=selected) }}">Today</a>
+  </div>
+</div>
+
+<div class="row" style="margin-bottom:12px">
+  <span class="pill">✅ {{ counts.present }} present</span>
+  <span class="pill">⏰ {{ counts.late }} late</span>
+  <span class="pill">🕒 {{ counts.expected }} expected</span>
+  <span class="pill">🏠 {{ counts.absent }} absent</span>
+</div>
+
+<div class="row" style="margin-bottom:16px">
+  {% for c in classes %}
+  <a class="pill {{ 'active' if selected == c.id }}" href="{{ url_for('attendance_board', class=c.id, day=day) }}">{{ c.name }} <span class="tiny">· {{ c.age_group }}</span></a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <form method="post" action="{{ url_for('attendance_register') }}" class="card">
+      <input type="hidden" name="classroom_id" value="{{ selected }}">
+      <input type="hidden" name="day" value="{{ day }}">
+      <div class="card-head">
+        <div><h2>Take the register</h2><p class="muted">Choose a status for every child, then save the whole class at once.</p></div>
+        <span class="badge badge-teal">{{ children|length }} children</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Child</th><th>Status</th><th>Arrival</th><th>Note / late reason</th></tr></thead>
+          <tbody>
+            {% for c in children %}
+            {% set current = c.att_status if c.att_status in ('expected','present','late','absent') else 'expected' %}
+            <tr>
+              <td>
+                <strong>{{ c.first_name }} {{ c.last_name }}</strong>
+                {% if c.allergies %}<div><span class="badge badge-coral">⚠ {{ c.allergies }}</span></div>{% endif %}
+              </td>
+              <td>
+                <select class="select" name="status_{{ c.id }}" aria-label="Status for {{ c.first_name }}">
+                  {% for value, label in [('present','Present'),('late','Late'),('absent','Absent'),('expected','Expected')] %}
+                  <option value="{{ value }}" {% if current == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input class="input" type="time" name="time_{{ c.id }}" value="{{ c.check_in or '' }}" aria-label="Arrival time for {{ c.first_name }}"></td>
+              <td><input class="input" name="note_{{ c.id }}" value="{{ c.notes or '' }}" placeholder="Optional note" aria-label="Note for {{ c.first_name }}"></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4"><div class="empty" style="padding:20px"><span class="empty-emoji">🎨</span><strong>No children in this class</strong><p>Choose another class above.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="row" style="padding:14px">
+        <button class="btn btn-teal" type="submit">Save register</button>
+        <span class="form-note">Saving replaces this day's record for the class. Every change is attributed to your account.</span>
+      </div>
+    </form>
+
+    <div class="grid grid-2">
+      {% for c in children %}
+      <div class="card" style="padding:16px">
+        <div class="row-between" style="align-items:flex-start">
+          <div class="child-card">
+            <span class="child-avatar {{ 'teal' if c.gender == 'M' else 'coral' }}">{{ '👦' if c.gender == 'M' else '👧' }}</span>
+            <div>
+              <h3>{{ c.first_name }} {{ c.last_name }}</h3>
+              <span class="meta">{{ c.class_name }}{% if c.allergies %} · <span class="badge badge-coral">⚠ {{ c.allergies }}</span>{% endif %}</span>
+            </div>
+          </div>
+          {% if c.att_status == 'late' %}
+          <span class="badge badge-warn">⏰ Late</span>
+          {% elif c.att_status in ('present','collected') %}
+          <span class="badge badge-ok">✅ {{ attendance_labels.get(c.att_status, c.att_status) }}</span>
+          {% elif c.att_status == 'absent' %}
+          <span class="badge badge-danger">🏠 Absent</span>
+          {% else %}
+          <span class="badge badge-muted">🕒 Expected</span>
+          {% endif %}
+        </div>
+        <div class="row" style="margin:10px 0 8px;font-size:.78rem">
+          <span class="chip">In {{ c.check_in or '—' }}</span>
+          <span class="chip">Out {{ c.check_out or '—' }}</span>
+          {% if c.notes %}<span class="chip">{{ c.notes }}</span>{% endif %}
+        </div>
+        <div class="row" style="flex-wrap:wrap;gap:6px">
+          {% if c.att_status not in ('present','late','collected') %}
+          <form method="post" action="{{ url_for('attendance_check_in', child_id=c.id) }}">
+            <input type="hidden" name="day" value="{{ day }}">
+            <input type="hidden" name="status" value="present">
+            <button class="btn btn-teal btn-sm" type="submit">Check in</button>
+          </form>
+          <details>
+            <summary class="btn btn-ghost btn-sm" style="cursor:pointer">Mark late</summary>
+            <form method="post" action="{{ url_for('attendance_check_in', child_id=c.id) }}" class="inline-form" style="margin-top:8px">
+              <input type="hidden" name="day" value="{{ day }}">
+              <input type="hidden" name="status" value="late">
+              <div class="field" style="max-width:130px"><label>Arrival</label><input class="input" type="time" name="time" required></div>
+              <div class="field" style="min-width:150px"><label>Reason</label><input class="input" name="note" placeholder="Why late?"></div>
+              <button class="btn btn-soft btn-sm" type="submit">Save</button>
+            </form>
+          </details>
+          {% elif not c.check_out %}
+          <form method="post" action="{{ url_for('attendance_check_out', child_id=c.id) }}">
+            <input type="hidden" name="day" value="{{ day }}">
+            <button class="btn btn-sm" type="submit">Check out</button>
+          </form>
+          {% else %}
+          <span class="badge badge-ok">Collected {{ c.check_out }}</span>
+          {% endif %}
+          {% if c.att_status != 'absent' %}
+          <form method="post" action="{{ url_for('attendance_absent', child_id=c.id) }}" data-confirm="Mark {{ c.first_name }} absent on {{ day|shortdate }}?">
+            <input type="hidden" name="day" value="{{ day }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Absent</button>
+          </form>
+          {% endif %}
+        </div>
+        <details style="margin-top:8px">
+          <summary class="tiny muted" style="cursor:pointer">＋ Add daily care note</summary>
+          <form method="post" action="{{ url_for('add_care', child_id=c.id) }}" class="inline-form" style="margin-top:8px">
+            <input type="hidden" name="day" value="{{ day }}">
+            <div class="field" style="min-width:100px">
+              <label>Type</label>
+              <select class="select" name="entry_type"><option>Meal</option><option>Nap</option><option>Learning</option><option>Care note</option><option>Incident</option></select>
+            </div>
+            <div class="field" style="min-width:180px"><label>Detail</label><input class="input" name="detail" placeholder="What happened?" required></div>
+            <button class="btn btn-soft btn-sm" type="submit">Save</button>
+          </form>
+        </details>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Absence notices</h2><span class="badge badge-sun">{{ absences|length }}</span></div>
+      {% for a in absences %}
+      <div class="list-row">
+        <span class="tile-icon sun">✉️</span>
+        <span class="grow"><strong>{{ a.first_name }} {{ a.last_name }}</strong><small>{{ a.reason }}</small></span>
+        <span class="badge badge-warn">{{ a.status }}</span>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:16px"><span class="empty-emoji">📭</span><strong>No notices</strong><p>Guardian absences will appear here.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Care reminders</h2><a class="link-btn" href="{{ url_for('health_board') }}">Health log</a></div>
+      <div class="alert alert-sun" style="margin-bottom:8px"><span>⚠️</span><p><strong>Allergy check.</strong> Confirm the snack list against each child's record before serving.</p></div>
+      <div class="alert alert-coral" style="margin-bottom:8px"><span>🩺</span><p><strong>Feeling unwell?</strong> Log an illness or allergy session so guardians and the next teacher are informed.</p></div>
+      <div class="alert alert-teal" style="margin-bottom:8px"><span>🪪</span><p><strong>Pick-up verification.</strong> Match the adult to the authorised list and check ID. Codes never replace identity checks.</p></div>
+      <div class="alert alert-purple"><span>🕒</span><p><strong>Audit trail.</strong> Every check-in, check-out and change is attributed to your account.</p></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick links</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-ghost btn-block" href="{{ url_for('health_board') }}">🩺 Log a health session</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('observations_home') }}">🌱 Record an observation</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('messages_home') }}">💬 Message a guardian</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('learning_home') }}">📚 Today’s lesson plan</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

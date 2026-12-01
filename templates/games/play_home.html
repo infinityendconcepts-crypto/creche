@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5638A5">
+  <title>Play time · Live Kidz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="play-body">
+<main class="play-shell">
+  <header class="play-top">
+    <a class="brand" href="{{ url_for('play_home') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-label="Live Kidz mascot">
+          <rect width="48" height="48" rx="15" fill="#FFD166"/>
+          <circle cx="16" cy="21" r="3.2" fill="#1F2937"/>
+          <circle cx="32" cy="21" r="3.2" fill="#1F2937"/>
+          <path d="M15 30c3.5 4 14.5 4 18 0" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="10" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+          <circle cx="38" cy="29" r="4" fill="#FF826E" opacity=".55"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>Live Kidz play</strong><small>Little Steps. Big Discoveries.</small></span>
+    </a>
+    <span class="play-child"><span class="avatar avatar-sm">{{ child.first_name|initials(child.last_name) }}</span>{{ child.first_name }}</span>
+    <form method="post" action="{{ url_for('exit_play') }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Grown-ups: exit</button>
+    </form>
+  </header>
+
+  <section class="play-stage">
+    <div class="play-head">
+      <p class="eyebrow">Play time</p>
+      <h1>Choose a game, {{ child.first_name }} 🎈</h1>
+      <p>Tap a card to begin. A grown-up is nearby to help.</p>
+    </div>
+
+    {% set assigned_codes = games|map(attribute='code')|list %}
+    {% if games %}
+    <h2 style="font-size:1.1rem;margin:0 0 12px">⭐ Your games</h2>
+    <div class="grid grid-3">
+      {% for g in games %}
+      <a class="card game-card {{ 'teal' if g.colour == 'teal' else ('sun' if g.colour == 'sunshine' else ('coral' if g.colour == 'coral' else '')) }}" href="{{ url_for('play_game', code=g.code) }}" style="text-decoration:none;color:inherit">
+        <div class="row-between">
+          <span class="game-emoji">{{ g.emoji }}</span>
+          <span class="badge badge-teal">Assigned</span>
+        </div>
+        <h3>{{ g.title }}</h3>
+        <p class="objective">{{ g.objective }}</p>
+        <div class="game-foot">
+          <span class="chip">{{ g.category }}</span>
+          <span class="btn btn-soft btn-sm">Play ▶</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-teal" style="margin-bottom:16px"><span>🎈</span><p>No games are assigned just yet. Explore the whole library below — every game is safe to try.</p></div>
+    {% endif %}
+
+    <h2 style="font-size:1.1rem;margin:22px 0 12px">🌈 Explore all 24 games</h2>
+    <div class="grid grid-3">
+      {% for g in all_games if g.code not in assigned_codes %}
+      <a class="card game-card {{ 'teal' if g.colour == 'teal' else ('sun' if g.colour == 'sunshine' else ('coral' if g.colour == 'coral' else '')) }}" href="{{ url_for('play_game', code=g.code) }}" style="text-decoration:none;color:inherit">
+        <div class="row-between">
+          <span class="game-emoji">{{ g.emoji }}</span>
+          <span class="badge badge-muted">{{ g.code }}</span>
+        </div>
+        <h3>{{ g.title }}</h3>
+        <p class="objective">{{ g.objective }}</p>
+        <div class="game-foot">
+          <span class="chip">{{ g.category }}</span>
+          <span class="btn btn-soft btn-sm">Play ▶</span>
+        </div>
+      </a>
+      {% else %}
+      <div class="card empty" style="grid-column:1/-1"><span class="empty-emoji">🎉</span><strong>You have played everything</strong><p>Ask a grown-up to choose a favourite again.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="mascot-note" style="margin-top:18px"><span class="mascot">🦊</span><span><strong>There is no rush.</strong><br>Hints are always okay. You can stop whenever you like.</span></div>
+  </section>
+</main>
+</body>
+</html>

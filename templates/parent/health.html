@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Health & wellbeing{% endblock %}
+{% block page_title %}Health & wellbeing{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Health & wellbeing</h2><p>Wellness updates recorded by the teaching team, plus the allergy and care information we hold for your children.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('parent_home') }}">Back home</a>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>Health sessions</h2><p class="muted">Illness, allergy and care notes from the centre</p></div><span class="badge badge-teal">{{ sessions|length }}</span></div>
+      {% for h in sessions %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon {{ 'coral' if h.severity == 'severe' else ('sun' if h.severity == 'moderate' else 'teal') }}">{{ '🌡️' if h.session_type == 'illness' else ('⚠️' if h.session_type == 'allergy' else ('🩹' if h.session_type == 'injury' else '💊')) }}</span>
+        <span class="grow">
+          <strong>{{ h.first_name }} · {{ h.title }}</strong>
+          <small>{{ health_types.get(h.session_type, h.session_type) }} · {{ h.day|shortdate }} · {{ h.severity }}</small>
+          {% if h.symptoms %}<small>{{ h.symptoms }}</small>{% endif %}
+          {% if h.action_taken %}<small class="muted">Care provided: {{ h.action_taken }}</small>{% endif %}
+          {% if h.medication %}<small class="muted">Medication: {{ h.medication }}</small>{% endif %}
+          {% if h.resolution %}<small class="muted">Outcome: {{ h.resolution }}</small>{% endif %}
+        </span>
+        <span class="badge {{ 'badge-ok' if h.status == 'resolved' else ('badge-warn' if h.status == 'monitoring' else 'badge-teal') }}">{{ health_statuses.get(h.status, h.status) }}</span>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:20px"><span class="empty-emoji">🌈</span><strong>No health sessions</strong><p>That is good news. Any wellness notes will appear here.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>Allergy & care plans</h2><p class="muted">Please keep these up to date</p></div><span class="badge badge-coral">{{ alerts|length }}</span></div>
+      {% for c in alerts %}
+      <div class="list-row" style="align-items:flex-start">
+        <span class="tile-icon coral">⚠️</span>
+        <span class="grow"><strong>{{ c.first_name }} {{ c.last_name }}</strong><small>{{ c.allergies }}</small>{% if c.medical_notes %}<small class="muted">{{ c.medical_notes }}</small>{% endif %}</span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('child_profile', child_id=c.id) }}">View</a>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:16px"><span class="empty-emoji">✅</span><strong>No allergies on file</strong><p>Tell your teacher if anything changes.</p></div>
+      {% endfor %}
+      {% for c in children if c not in alerts %}
+      <div class="list-row"><span class="tile-icon teal">🩺</span><span class="grow"><strong>{{ c.first_name }} {{ c.last_name }}</strong><small>No allergies recorded</small></span></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick links</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-soft btn-block" href="{{ url_for('absence_notices') }}">✉️ Report an absence</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('messages_home') }}">💬 Message the teacher</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('parent_children') }}">🧒 My children</a>
+      </div>
+    </div>
+
+    <div class="alert alert-purple"><span>🔐</span><p><strong>Your privacy.</strong> Health notes are only visible to your family and authorised centre staff.</p></div>
+  </div>
+</div>
+{% endblock %}

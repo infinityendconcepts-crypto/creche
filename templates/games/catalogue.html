@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Game library{% endblock %}
+{% block page_title %}Play & learn games{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>The Live Kidz game library</h2><p>24 short, play-based activities across literacy, maths, science, creativity, social-emotional learning and logical thinking. No ads, purchases, chat or public rankings.</p></div>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('learning_home') }}">📚 Learning modules</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="row-between">
+    <div class="row">
+      <a class="pill {{ 'active' if not category }}" href="{{ url_for('games_catalogue', age=age or None) }}">All games</a>
+      {% for cat in categories %}
+      <a class="pill {{ 'active' if category == cat }}" href="{{ url_for('games_catalogue', category=cat, age=age or None) }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+    <form class="row" method="get" action="{{ url_for('games_catalogue') }}">
+      {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+      <label class="tiny muted" for="age">Age</label>
+      <select class="select" id="age" name="age" style="width:auto" onchange="this.form.submit()">
+        <option value="">All ages</option>
+        {% for a in range(1, 7) %}<option value="{{ a }}" {{ 'selected' if age == a }}>{{ a }} year{{ '' if a == 1 else 's' }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-ghost btn-sm" type="submit">Filter</button></noscript>
+    </form>
+  </div>
+</div>
+
+<p class="muted small" style="margin-bottom:12px">{{ games|length }} game{{ '' if games|length == 1 else 's' }}{% if category %} in {{ category }}{% endif %}{% if age %} for {{ age }}-year-olds{% endif %}</p>
+
+<div class="grid grid-3">
+  {% for g in games %}
+  <div class="card game-card {{ 'teal' if g.colour == 'teal' else ('sun' if g.colour == 'sunshine' else ('coral' if g.colour == 'coral' else '')) }}">
+    <div class="row-between">
+      <span class="game-emoji">{{ g.emoji }}</span>
+      <span class="badge badge-muted">{{ g.code }}</span>
+    </div>
+    <div>
+      <h3>{{ g.title }}</h3>
+      <p class="objective">{{ g.objective }}</p>
+    </div>
+    <div class="row" style="gap:5px">
+      <span class="chip">{{ g.category }}</span>
+      <span class="chip">Ages {{ g.age_min }}–{{ g.age_max }}</span>
+      <span class="chip">{{ g.template }}</span>
+    </div>
+    <div class="game-foot">
+      <span class="tiny muted">Adult-launched play</span>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('game_detail', code=g.code) }}">Open game</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty"><span class="empty-emoji">🎮</span><strong>No games match that filter</strong><p>Try another age or category.</p><a class="btn btn-ghost btn-sm" href="{{ url_for('games_catalogue') }}">Clear filters</a></div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2-1" style="margin-top:20px">
+  <div class="card">
+    <div class="card-head"><h2>Recent assignments</h2><span class="badge badge-teal">{{ assignments|length }}</span></div>
+    {% for a in assignments %}
+    <div class="list-row">
+      <span class="tile-icon sun">{{ a.emoji }}</span>
+      <span class="grow"><strong>{{ a.title }}</strong><small>{% if a.first_name %}{{ a.first_name }}{% elif a.class_name %}{{ a.class_name }}{% else %}Whole centre{% endif %} · {{ a.difficulty }} · due {{ a.due_at|shortdate if a.due_at else 'any time' }}</small></span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('game_detail', code=a.code if a.code else '') }}">View</a>
+    </div>
+    {% else %}
+    <p class="muted small">No games assigned yet. Open a game to assign it to a class or child.</p>
+    {% endfor %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>How play works</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">👩‍🏫</span><span class="grow"><strong>Adult-launched</strong><small>A parent or teacher starts a supervised session for one child.</small></span></div>
+        <div class="list-row"><span class="tile-icon teal">🎯</span><span class="grow"><strong>One clear goal</strong><small>Short rounds, gentle hints and no time pressure.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🌱</span><span class="grow"><strong>Evidence, not ranking</strong><small>Completion records participation and support level only.</small></span></div>
+      </div>
+    </div>
+    <div class="alert alert-teal"><span>🔒</span><p><strong>Child-safe by design.</strong> No advertising, in-app purchases, external links, chat or public leaderboards in child mode.</p></div>
+  </div>
+</div>
+{% endblock %}

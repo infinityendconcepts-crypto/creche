@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Centre settings</h2><p>Centre profile, plan, fee schedules and security posture.</p></div><a class="btn btn-ghost" href="{{ url_for('admin_audit') }}">View audit log</a></div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Centre profile</h2></div>
+      <form method="post" action="{{ url_for('save_settings') }}">
+        <div class="form-grid">
+          <div class="field full"><label for="name">Centre name</label><input class="input" id="name" name="name" value="{{ centre.name }}" required></div>
+          <div class="field full"><label for="address">Address</label><input class="input" id="address" name="address" value="{{ centre.address }}"></div>
+          <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone" value="{{ centre.phone }}"></div>
+          <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" value="{{ centre.email }}"></div>
+          <div class="field full"><label for="hours">Opening hours</label><input class="input" id="hours" name="hours" value="{{ centre.hours }}"></div>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn" type="submit">Save centre profile</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Fee plans</h2><p class="muted">Rates and schedules for this centre.</p></div><a class="link-btn" href="{{ url_for('admin_fee_plans') }}">Customize plans →</a></div>
+      <div class="list">
+        {% for p in plans %}
+        <div class="list-row">
+          <span class="tile-icon teal">💳</span>
+          <span class="grow"><strong>{{ p.name }} · {{ p.amount_cents|money }}</strong><small>{{ p.description }}</small></span>
+          <span class="badge {{ 'badge-ok' if p.status == 'active' else 'badge-muted' }}">{{ p.status }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="form-note" style="margin-top:8px">Fee plans are configured per tenant. Edit amounts, cycles and child assignments from the plan page.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Data & retention</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon">🗂️</span><span class="grow"><strong>Child records</strong><small>Retained while enrolled, then archived. Permanent deletion runs through a privacy workflow.</small></span><span class="badge badge-ok">Controlled</span></div>
+        <div class="list-row"><span class="tile-icon teal">🖼️</span><span class="grow"><strong>Media</strong><small>Private object storage with short-lived signed URLs. Separate media consent required.</small></span><span class="badge badge-ok">Private</span></div>
+        <div class="list-row"><span class="tile-icon sun">📝</span><span class="grow"><strong>Audit events</strong><small>Sensitive changes are attributed and retained for review.</small></span><span class="badge badge-ok">On</span></div>
+        <div class="list-row"><span class="tile-icon coral">⏳</span><span class="grow"><strong>Retention schedule</strong><small>Confirm retention periods with qualified local advice before launch.</small></span><span class="badge badge-warn">Review</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Tenant plan</h2></div>
+      <p class="strong">{{ tenant.name }}</p>
+      <p class="muted small">{{ tenant.plan|capitalize }} plan · {{ tenant.status }}</p>
+      <div class="divider"></div>
+      <div class="row-between small"><span class="muted">Centre</span><strong>{{ centre.name }}</strong></div>
+      <div class="row-between small" style="margin-top:6px"><span class="muted">Registration</span><strong>{{ centre.registration or '—' }}</strong></div>
+      <div class="row-between small" style="margin-top:6px"><span class="muted">Region</span><strong>South Africa · ZAR</strong></div>
+      <div class="row-between small" style="margin-top:6px"><span class="muted">Data residency</span><strong>Local demo</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Security posture</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="dot dot-ok"></span><span class="grow small"><strong>Tenant isolation</strong><br><span class="muted">Scoped queries on every request</span></span></div>
+        <div class="list-row"><span class="dot dot-ok"></span><span class="grow small"><strong>Role checks</strong><br><span class="muted">Server-side decorators and relationship checks</span></span></div>
+        <div class="list-row"><span class="dot dot-ok"></span><span class="grow small"><strong>Password hashing</strong><br><span class="muted">Werkzeug scrypt hashes</span></span></div>
+        <div class="list-row"><span class="dot dot-warn"></span><span class="grow small"><strong>Staff MFA</strong><br><span class="muted">Required in production; simulated here</span></span></div>
+        <div class="list-row"><span class="dot dot-warn"></span><span class="grow small"><strong>Backups</strong><br><span class="muted">Test restore before go-live (RPO 24h / RTO 8h)</span></span></div>
+      </div>
+    </div>
+
+    <div class="alert alert-coral"><span>⚖️</span><p><strong>POPIA & child data.</strong> Confirm lawful processing grounds, guardian authority and retention with qualified local advice before handling real records.</p></div>
+  </div>
+</div>
+{% endblock %}

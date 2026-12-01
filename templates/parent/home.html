@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block page_title %}Family home{% endblock %}
+{% block content %}
+<section class="card hero" style="padding:26px 28px;margin-bottom:20px">
+  <span class="hero-shape s1"></span><span class="hero-shape s2"></span>
+  <div class="hero-inner row-between">
+    <div>
+      <p class="eyebrow">{{ today|shortdate }} · {{ centre.name }}</p>
+      <h2 style="font-size:1.55rem;margin:4px 0 6px">Hello {{ user.first_name }} 👋</h2>
+      <p>Here is what is happening with {% if children|length == 1 %}{{ children[0].first_name }}{% else %}your children{% endif %} today.</p>
+    </div>
+    {% if children %}
+    <div class="page-head-actions">
+      <a class="btn btn-sun" href="{{ url_for('launch_play', child_id=children[0].id) }}">🎈 Launch play mode</a>
+      <a class="btn btn-ghost" href="{{ url_for('parent_learning') }}">Learning & materials</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if not children %}
+<div class="card empty"><span class="empty-emoji">👨‍👩‍👧</span><strong>No children linked yet</strong><p>Ask your centre administrator to link your account to your child.</p></div>
+{% else %}
+<div class="grid grid-2-1">
+  <div class="stack">
+    {% for child in children %}
+    <div class="card">
+      <div class="row-between">
+        <div class="child-card">
+          <span class="child-avatar {{ 'teal' if child.gender == 'M' else 'coral' }}">{{ '👦' if child.gender == 'M' else '👧' }}</span>
+          <div>
+            <h3>{{ child.first_name }} {{ child.last_name }}</h3>
+            <span class="meta">{{ child.class_name }} · {{ child.age_group }} · {{ child.dob|age }}</span>
+          </div>
+        </div>
+        <div class="row">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('child_timeline', child_id=child.id) }}">Timeline</a>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('child_profile', child_id=child.id) }}">Profile</a>
+          <a class="btn btn-sun btn-sm" href="{{ url_for('launch_play', child_id=child.id) }}">🎈 Play</a>
+        </div>
+      </div>
+      <div class="divider"></div>
+      {% if timelines[child.id] %}
+      <div class="timeline">
+        {% for kind, title, detail, icon in timelines[child.id] %}
+        <div class="tl-item">
+          <span class="tl-icon">{{ icon }}</span>
+          <div class="tl-body"><strong>{{ title }}</strong><p>{{ detail }}</p></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted small">No updates yet today. Check back after drop-off.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Notices</h2><a class="link-btn" href="{{ url_for('parent_more') }}">All</a></div>
+      {% for n in notices %}
+      <div class="list-row">
+        <span class="tile-icon sun">📣</span>
+        <span class="grow"><strong>{{ n.title }}</strong><small>{{ n.body[:88] }}…</small></span>
+      </div>
+      {% else %}<p class="muted small">No notices right now.</p>{% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Coming up</h2><a class="link-btn" href="{{ url_for('calendar_home') }}">Calendar</a></div>
+      {% for e in events %}
+      <div class="list-row">
+        <span class="tile-icon teal">📅</span>
+        <span class="grow"><strong>{{ e.title }}</strong><small>{{ e.start_at|shortdate }} · {{ e.start_at[11:16] }} · {{ e.location }}</small></span>
+      </div>
+      {% else %}<p class="muted small">Nothing scheduled.</p>{% endfor %}
+    </div>
+
+    {% if invoices %}
+    <div class="card">
+      <div class="card-head"><h2>Fees</h2><a class="link-btn" href="{{ url_for('parent_fees') }}">All invoices</a></div>
+      {% for i in invoices %}
+      <div class="list-row">
+        <span class="tile-icon coral">💳</span>
+        <span class="grow"><strong>{{ i.first_name }} · {{ i.period }}</strong><small>Due {{ i.due_date|shortdate }}</small></span>
+        <span class="strong small">{{ i.amount_cents|money }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if games %}
+    <div class="card">
+      <div class="card-head"><h2>Assigned games</h2><a class="link-btn" href="{{ url_for('parent_learning') }}">Learning</a></div>
+      {% for g in games %}
+      <div class="list-row">
+        <span class="tile-icon sun">{{ g.emoji }}</span>
+        <span class="grow"><strong>{{ g.title }}</strong><small>{{ g.category }} · ages {{ g.age_min }}–{{ g.age_max }}</small></span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mascot-note"><span class="mascot">🎈</span><span><strong>Play mode is adult-launched.</strong><br>No chat, ads, purchases or external links. End the session any time.</span></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Centre reports</h2><p>Attendance, enrolment, fee ageing, module completion and developmental evidence. No child rankings.</p></div>
+  <div class="page-head-actions">
+    <a class="btn btn-soft" href="{{ csv_url }}">⬇ CSV</a>
+    <a class="btn btn-soft" href="{{ xlsx_url }}">⬇ Excel</a>
+    <button class="btn btn-ghost" type="button" onclick="window.print()">🖨 Print / PDF</button>
+  </div>
+</div>
+
+<form class="card" method="get" action="{{ url_for('admin_reports') }}" style="margin-bottom:16px;padding:16px">
+  <div class="card-head" style="margin-bottom:10px"><div><h2>Filter reports</h2><p class="muted">Narrow every chart, table and export below. Filters are bookmarkable.</p></div><span class="badge badge-teal">Live</span></div>
+  <div class="form-grid">
+    <div class="field"><label for="classroom_id">Class</label>
+      <select class="select" id="classroom_id" name="classroom_id">
+        <option value="">All classes</option>
+        {% for c in classrooms %}<option value="{{ c.id }}" {% if filters.classroom_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label for="status">Module status</label>
+      <select class="select" id="status" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in module_statuses.items() %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label for="from">From date</label><input class="input" id="from" name="from" type="date" value="{{ filters['from'] }}"></div>
+    <div class="field"><label for="to">To date</label><input class="input" id="to" name="to" type="date" value="{{ filters['to'] }}"></div>
+    <div class="field"><label for="domain">Development domain</label>
+      <select class="select" id="domain" name="domain">
+        <option value="">All domains</option>
+        {% for d in domain_options %}<option value="{{ d }}" {% if filters.domain == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label for="category">Game category</label>
+      <select class="select" id="category" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn btn-teal" type="submit">Apply filters</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin_reports') }}">Reset</a>
+    <span class="form-note">{{ filters['from']|shortdate }} → {{ filters['to']|shortdate }}</span>
+    {% if filters.classroom_id %}<span class="chip">🏫 {{ classrooms|selectattr('id','equalto',filters.classroom_id)|map(attribute='name')|join(', ') }}</span>{% endif %}
+    {% if filters.status %}<span class="chip">📚 {{ module_statuses.get(filters.status, filters.status) }}</span>{% endif %}
+    {% if filters.domain %}<span class="chip">🌱 {{ filters.domain }}</span>{% endif %}
+    {% if filters.category %}<span class="chip">🎮 {{ filters.category }}</span>{% endif %}
+  </div>
+</form>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Attendance rate</span><span class="stat-icon teal">✅</span></div><span class="stat-value">{{ attendance_rate }}%</span><span class="stat-meta">{{ filters['from']|shortdate }} → {{ filters['to']|shortdate }} · {{ present }}/{{ possible }} marks</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Active children</span><span class="stat-icon">🧒</span></div><span class="stat-value">{{ total_children }}</span><span class="stat-meta">across {{ classes|length }} classes</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Modules</span><span class="stat-icon sun">📚</span></div><span class="stat-value">{{ modules|length }}</span><span class="stat-meta">{{ modules|selectattr('status','equalto','published')|list|length }} published</span></div>
+  <div class="card stat"><div class="stat-top"><span class="stat-label">Games played</span><span class="stat-icon coral">🎮</span></div><span class="stat-value">{{ games|sum(attribute='plays') }}</span><span class="stat-meta">completed sessions</span></div>
+</div>
+
+<div class="card report-hero">
+  <div class="card-head"><div><h2>🌈 Attendance rainbow</h2><p class="muted">A friendly snapshot of every attendance mark in this range.</p></div><span class="badge badge-teal">{{ charts.attendance_total }} marks</span></div>
+  <div class="report-hero-grid">
+    <div class="attendance-ring" style="background:{{ charts.attendance_gradient }}" role="img" aria-label="Attendance breakdown donut chart">
+      <div class="attendance-ring-hole"><strong>{{ attendance_rate }}%</strong><span>attendance</span></div>
+    </div>
+    <div class="attendance-legend">
+      {% for s in charts.attendance %}
+      <div class="legend-bubble">
+        <span class="legend-icon" style="--bubble-colour:{{ s.colour }}">{{ s.icon }}</span>
+        <span class="grow"><strong>{{ s.label }}</strong><small>{{ s.count }} marks · {{ s.percent }}%</small></span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="hero-sticker"><span>🌟</span><strong>Every mark matters</strong><small>We notice participation, never compare children.</small></div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+  <div class="card">
+    <div class="card-head"><div><h2>🏫 Class places</h2><p class="muted">Happy little bars show enrolled places.</p></div><span class="badge badge-purple">Capacity</span></div>
+    <div class="kid-chart">
+      {% for b in charts.enrolment %}
+      <div class="kid-chart-row">
+        <span class="kid-chart-icon purple">🏫</span>
+        <span class="grow">
+          <span class="kid-chart-label"><strong>{{ b.label }}</strong><span class="chip">{{ b.value }}{{ b.suffix }}</span></span>
+          <span class="kid-bar-track"><span class="kid-bar-fill" style="--bar-width:{{ b.percent }}%;--bar-colour:{{ b.colour }}"></span></span>
+        </span>
+      </div>
+      {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">🏫</span><strong>No classes in this filter</strong></div>{% endfor %}
+    </div>
+    <p class="form-note" style="margin-top:10px">Capacity is a soft limit; waitlist entries are managed in operations.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h2>💰 Fee buckets</h2><p class="muted">Outstanding invoices, gently grouped by age.</p></div><span class="badge badge-coral">Outstanding</span></div>
+    <div class="kid-chart">
+      {% for b in charts.fees %}
+      <div class="kid-chart-row">
+        <span class="kid-chart-icon sun">🪙</span>
+        <span class="grow">
+          <span class="kid-chart-label"><strong>{{ b.label }}</strong><span class="chip">{{ b.display }}</span></span>
+          <span class="kid-bar-track"><span class="kid-bar-fill" style="--bar-width:{{ b.percent }}%;--bar-colour:{{ b.colour }}"></span></span>
+        </span>
+        <span class="kid-note">{{ b.count }} inv</span>
+      </div>
+      {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">🎉</span><strong>Nothing outstanding</strong></div>{% endfor %}
+    </div>
+    <div class="alert alert-sun" style="margin-top:12px"><span>💡</span><p>Fee reminders respect guardian preferences and quiet hours.</p></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><div><h2>📚 Module progress</h2><p class="muted">Materials acknowledged by families, one module at a time.</p></div><a class="link-btn" href="{{ url_for('learning_home') }}">Open learning</a></div>
+  <div class="kid-chart-grid">
+    {% for m in modules %}
+    {% set pct = ((m.ready / m.total_req) * 100)|round|int if m.total_req else 0 %}
+    <div class="kid-progress-tile">
+      <div class="kid-progress-top"><span class="kid-tile-emoji">📖</span><span class="badge {{ 'badge-ok' if m.status == 'published' else ('badge-warn' if m.status in ('review','draft') else 'badge-muted') }}">{{ module_statuses.get(m.status, m.status) }}</span></div>
+      <strong>{{ m.title }}</strong>
+      <small>{{ m.class_name or 'Whole centre' }} · {{ m.lessons }} lessons</small>
+      <span class="kid-bar-track"><span class="kid-bar-fill" style="--bar-width:{{ pct }}%;--bar-colour:{{ loop.cycle('#5638A5','#087E83','#FFD166','#FF826E') }}"></span></span>
+      <small>Materials {{ m.ready }}/{{ m.total_req }}{% if not m.total_req %} · none needed{% endif %}</small>
+    </div>
+    {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">📚</span><strong>No modules in this filter</strong></div>{% endfor %}
+  </div>
+  <div class="table-wrap" style="margin-top:12px">
+    <table class="table">
+      <thead><tr><th>Module</th><th>Class</th><th>Status</th><th class="num">Lessons</th><th>Materials acknowledged</th></tr></thead>
+      <tbody>
+        {% for m in modules %}
+        <tr>
+          <td><strong>{{ m.title }}</strong></td>
+          <td class="muted small">{{ m.class_name }}</td>
+          <td><span class="badge {{ 'badge-ok' if m.status == 'published' else ('badge-warn' if m.status in ('review','draft') else 'badge-muted') }}">{{ module_statuses.get(m.status, m.status) }}</span></td>
+          <td class="num">{{ m.lessons }}</td>
+          <td>{% if m.total_req %}{{ m.ready }}/{{ m.total_req }}{% else %}<span class="muted tiny">No requirements</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+  <div class="card">
+    <div class="card-head"><div><h2>🌱 Development evidence</h2><p class="muted">Green shows the share marked “demonstrated”.</p></div><span class="badge badge-muted">By domain</span></div>
+    <div class="kid-chart">
+      {% for d in charts.domains %}
+      <div class="kid-chart-row">
+        <span class="kid-chart-icon teal">🌱</span>
+        <span class="grow">
+          <span class="kid-chart-label"><strong>{{ d.label }}</strong><span class="chip">{{ d.percent }}% demonstrated</span></span>
+          <span class="kid-bar-track"><span class="kid-bar-fill" style="--bar-width:{{ d.percent }}%;--bar-colour:{{ d.colour }}"></span></span>
+        </span>
+        <span class="kid-note">{{ d.value }}</span>
+      </div>
+      {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">🌱</span><strong>No observations yet</strong></div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h2>🎮 Game engagement</h2><p class="muted">Most played activities in this centre.</p></div><span class="badge badge-teal">Play, not prizes</span></div>
+    <div class="kid-chart">
+      {% for g in charts.games %}
+      <div class="kid-chart-row">
+        <span class="kid-chart-icon coral">🎮</span>
+        <span class="grow">
+          <span class="kid-chart-label"><strong>{{ g.label }}</strong><span class="chip">{{ g.score }}% avg</span></span>
+          <span class="kid-bar-track"><span class="kid-bar-fill" style="--bar-width:{{ g.percent }}%;--bar-colour:{{ g.colour }}"></span></span>
+        </span>
+        <span class="kid-note">{{ g.value }} plays</span>
+      </div>
+      {% else %}<div class="empty" style="padding:18px"><span class="empty-emoji">🎮</span><strong>No sessions in this range</strong></div>{% endfor %}
+    </div>
+    <p class="form-note" style="margin-top:8px">Stars acknowledge participation, not speed. No leaderboards.</p>
+  </div>
+</div>
+{% endblock %}

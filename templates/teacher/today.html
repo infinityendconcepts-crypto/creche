@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block page_title %}Today{% endblock %}
+{% block content %}
+<section class="card hero" style="padding:24px 26px;margin-bottom:20px">
+  <span class="hero-shape s1"></span><span class="hero-shape s2"></span>
+  <div class="hero-inner row-between">
+    <div>
+      <p class="eyebrow">{{ today|shortdate }} · {{ classes|map(attribute='name')|join(' & ') if classes else 'No class assigned' }}</p>
+      <h2 style="font-size:1.5rem;margin:4px 0 6px">Hello {{ user.first_name }} — {{ present }} of {{ children|length }} checked in</h2>
+      <p>Your register, lesson plan and observations for today, all in one place.</p>
+    </div>
+    <div class="page-head-actions">
+      <a class="btn btn-sun" href="{{ url_for('attendance_board') }}">✅ Take register</a>
+      <a class="btn btn-ghost" href="{{ url_for('observations_home') }}">🌱 New observation</a>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head card-pad" style="margin-bottom:0">
+        <div><h2>Register snapshot</h2><p class="muted">{{ present }} present · {{ children|length - present }} not yet checked in</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('attendance_board') }}">Full register</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Child</th><th>Class</th><th>Status</th><th>In</th><th class="actions"></th></tr></thead>
+          <tbody>
+            {% for c in children %}
+            <tr>
+              <td><a href="{{ url_for('child_profile', child_id=c.id) }}"><strong>{{ c.first_name }} {{ c.last_name }}</strong></a>{% if c.allergies %} <span class="badge badge-coral">⚠</span>{% endif %}</td>
+              <td class="muted small">{{ c.class_name }}</td>
+              <td><span class="badge {{ 'badge-ok' if c.att_status in ('present','late','collected') else ('badge-danger' if c.att_status == 'absent' else 'badge-muted') }}">{{ c.att_status or 'expected' }}</span></td>
+              <td class="muted">{{ c.check_in or '—' }}</td>
+              <td class="actions">
+                {% if c.att_status not in ('present','late','collected') %}
+                <form method="post" action="{{ url_for('attendance_check_in', child_id=c.id) }}"><button class="btn btn-teal btn-sm" type="submit">Check in</button></form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5"><div class="empty" style="padding:20px">No children assigned to your classes yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Today’s learning</h2><p class="muted">{{ module.title if module else 'No published module yet' }}</p></div>
+        {% if module %}<a class="btn btn-ghost btn-sm" href="{{ url_for('module_detail', module_id=module.id) }}">Open module</a>{% endif %}
+      </div>
+      {% if module %}
+      <p class="small muted" style="margin-bottom:12px">{{ module.objective }}</p>
+      <div class="timeline">
+        {% for l in lessons %}
+        <div class="tl-item">
+          <span class="tl-icon">{{ '🎨' if loop.index % 3 == 0 else ('🔤' if loop.index % 3 == 1 else '🧩') }}</span>
+          <div class="tl-body">
+            <strong>{{ l.title }} <span class="chip">{{ l.day_label }}</span></strong>
+            <p>{{ l.description }}</p>
+            <span class="tl-time">Resources: {{ l.resources or '—' }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty" style="padding:16px"><span class="empty-emoji">📚</span><strong>No lesson plan</strong><p>Publish a module to see today’s plan.</p><a class="btn btn-sm" href="{{ url_for('learning_home') }}">Go to learning</a></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Observation drafts</h2><a class="link-btn" href="{{ url_for('observations_home') }}">All observations</a></div>
+      {% for o in observations %}
+      <div class="list-row">
+        <span class="tile-icon teal">🌱</span>
+        <span class="grow"><strong>{{ o.first_name }} {{ o.last_name }} · {{ o.milestone }}</strong><small>{{ o.domain }} · {{ o.observed_on|shortdate }}</small></span>
+        <form method="post" action="{{ url_for('release_observation', obs_id=o.id) }}"><button class="btn btn-soft btn-sm" type="submit">Release</button></form>
+      </div>
+      {% else %}<p class="muted small">No drafts waiting. Lovely.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Family messages</h2><a class="link-btn" href="{{ url_for('messages_home') }}">Inbox</a></div>
+      {% for t in threads %}
+      <a class="list-row list-link" href="{{ url_for('thread_view', thread_id=t.id) }}">
+        <span class="tile-icon coral">💬</span>
+        <span class="grow"><strong>{{ t.subject }}</strong><small>{{ t.last_sender }}: {{ t.last_body[:52] }}…</small></span>
+      </a>
+      {% else %}<p class="muted small">No conversations yet.</p>{% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>My classes</h2></div>
+      {% for c in classes %}
+      <a class="list-row list-link" href="{{ url_for('class_detail', class_id=c.id) }}">
+        <span class="tile-icon {{ c.colour }}">{{ '🐝' if 'Bee' in c.name else ('🦁' if 'Lion' in c.name else ('🌈' if 'Rainbow' in c.name else '🦉')) }}</span>
+        <span class="grow"><strong>{{ c.name }}</strong><small>{{ c.age_group }} · {{ c.room }}</small></span>
+        <span class="muted" aria-hidden="true">→</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick actions</h2></div>
+      <div class="stack" style="gap:8px">
+        <a class="btn btn-soft btn-block" href="{{ url_for('games_catalogue') }}">🎮 Assign a game</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('messages_home') }}">💬 Message a family</a>
+        <a class="btn btn-soft btn-block" href="{{ url_for('calendar_home') }}">📅 Add a class event</a>
+      </div>
+    </div>
+
+    <div class="mascot-note"><span class="mascot">🐣</span><span><strong>Try at your own pace</strong><br>Stars celebrate participation, not speed. Every game has replay, hints and reduced motion.</span></div>
+  </div>
+</div>
+{% endblock %}

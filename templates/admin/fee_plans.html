@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Fee plans{% endblock %}
+{% block page_title %}Fee plans{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h2>Customize fee plans</h2><p>Create, edit, archive and assign the fee schedules used by this centre.</p></div>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin_settings') }}">← Settings</a>
+    <a class="btn btn-soft" href="{{ url_for('admin_finance') }}">💳 Finance</a>
+  </div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>Your fee plans</h2><p class="muted">Changes affect future invoices, never amounts already billed.</p></div><span class="badge badge-teal">{{ plans|length }}</span></div>
+      {% for p in plans %}
+      <div class="plan-editor">
+        <div class="row-between" style="align-items:flex-start">
+          <div class="row" style="gap:10px;align-items:flex-start">
+            <span class="tile-icon {{ 'teal' if p.status == 'active' else '' }}">💳</span>
+            <span class="grow">
+              <strong>{{ p.name }}</strong>
+              <small class="muted" style="display:block">{{ p.description or 'No description yet.' }}</small>
+            </span>
+          </div>
+          <span class="badge {{ 'badge-ok' if p.status == 'active' else 'badge-muted' }}">{{ p.status }}</span>
+        </div>
+        <div class="row" style="gap:6px;margin:9px 0">
+          <span class="chip">{{ p.amount_cents|money }} / {{ billing_cycles.get(p.billing_cycle, p.billing_cycle)|lower }}</span>
+          <span class="chip">🧒 {{ p.children }} active {{ 'child' if p.children == 1 else 'children' }}</span>
+        </div>
+
+        <details>
+          <summary class="link-btn tiny" style="list-style:none;cursor:pointer">✏️ Edit details</summary>
+          <form method="post" action="{{ url_for('edit_fee_plan', plan_id=p.id) }}" style="margin-top:12px">
+            <div class="form-grid">
+              <div class="field"><label>Plan name</label><input class="input" name="name" value="{{ p.name }}" required></div>
+              <div class="field"><label>Amount (R)</label><input class="input" name="amount" type="number" min="0.01" step="0.01" value="{{ (p.amount_cents / 100)|round(2) }}" required></div>
+              <div class="field"><label>Billing cycle</label>
+                <select class="select" name="billing_cycle">
+                  {% for value, label in billing_cycles.items() %}<option value="{{ value }}" {% if p.billing_cycle == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="field full"><label>Description</label><textarea class="textarea" name="description" rows="2" placeholder="What is included?">{{ p.description or '' }}</textarea></div>
+            </div>
+            <button class="btn btn-sm" type="submit" style="margin-top:10px">Save changes</button>
+          </form>
+        </details>
+
+        <div class="row" style="gap:6px;margin-top:10px">
+          <form method="post" action="{{ url_for('set_fee_plan_status', plan_id=p.id) }}">
+            <input type="hidden" name="status" value="{{ 'active' if p.status != 'active' else 'archived' }}">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ '✅ Activate' if p.status != 'active' else '📦 Archive' }}</button>
+          </form>
+          {% if p.children == 0 %}
+          <form method="post" action="{{ url_for('delete_fee_plan', plan_id=p.id) }}" data-confirm="Delete {{ p.name }} permanently?">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty" style="padding:24px"><span class="empty-emoji">💳</span><strong>No fee plans yet</strong><p>Create your first plan alongside this page.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2>New fee plan</h2><p class="muted">Add a rate for a new programme or schedule.</p></div><span class="badge badge-purple">➕</span></div>
+      <form method="post" action="{{ url_for('create_fee_plan') }}">
+        <div class="form-grid">
+          <div class="field full"><label for="new_name">Plan name</label><input class="input" id="new_name" name="name" placeholder="e.g. Full day" required></div>
+          <div class="field"><label for="new_amount">Amount (R)</label><input class="input" id="new_amount" name="amount" type="number" min="0.01" step="0.01" placeholder="3200.00" required></div>
+          <div class="field"><label for="new_cycle">Billing cycle</label>
+            <select class="select" id="new_cycle" name="billing_cycle">
+              {% for value, label in billing_cycles.items() %}<option value="{{ value }}" {% if value == 'monthly' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field full"><label for="new_description">Description</label><textarea class="textarea" id="new_description" name="description" rows="3" placeholder="Hours, meals and materials included"></textarea></div>
+        </div>
+        <button class="btn btn-teal" type="submit" style="margin-top:12px">Create fee plan</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>How plans work</h2></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon teal">🧒</span><span class="grow"><strong>Assign per child</strong><small>Use the table below to choose each child's plan.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🧾</span><span class="grow"><strong>Future invoices</strong><small>Generated invoices use the child's active plan and current amount.</small></span></div>
+        <div class="list-row"><span class="tile-icon coral">📦</span><span class="grow"><strong>Archive safely</strong><small>Archived plans stay in history but cannot be newly assigned.</small></span></div>
+      </div>
+    </div>
+
+    <div class="alert alert-sun"><span>💡</span><p><strong>Already-issued invoices stay unchanged.</strong> Editing a plan is for new billing periods — this protects balances and payment history.</p></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><div><h2>Child assignments</h2><p class="muted">Pick the active plan for each enrolled child.</p></div><span class="badge badge-teal">{{ children|length }} children</span></div>
+  {% if active_plans %}
+  <form method="post" action="{{ url_for('save_plan_assignments') }}">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Child</th><th>Class</th><th>Fee plan</th></tr></thead>
+        <tbody>
+          {% for c in children %}
+          <tr>
+            <td><strong>{{ c.first_name }} {{ c.last_name }}</strong></td>
+            <td class="muted small">{{ c.class_name or 'Unassigned' }}</td>
+            <td>
+              <select class="select" name="plan_{{ c.id }}">
+                <option value="">No plan</option>
+                {% for p in active_plans %}<option value="{{ p.id }}" {% if c.plan_id == p.id %}selected{% endif %}>{{ p.name }} · {{ p.amount_cents|money }}</option>{% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3"><div class="empty" style="padding:18px"><span class="empty-emoji">🧒</span><strong>No active children</strong></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-teal" type="submit">Save assignments</button>
+      <span class="form-note">Only active plans can be assigned. Archive a plan first if you need to retire it.</span>
+    </div>
+  </form>
+  {% else %}
+  <div class="alert alert-coral"><span>⚠️</span><p>No active fee plans. Create and activate a plan before assigning children.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
