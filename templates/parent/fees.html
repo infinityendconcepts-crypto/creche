@@ -4,6 +4,15 @@
 {% block content %}
 <div class="page-head"><div><h2>Fees</h2><p>Invoices, receipts and secure payment. Card details are never stored by Live Kidz.</p></div></div>
 
+<div class="card finance-quote" style="margin-bottom:18px">
+  <div class="finance-quote-mark">“</div>
+  <div>
+    <p class="finance-quote-text">{{ finance_quote }}</p>
+    <p class="finance-quote-author">— {{ finance_quote_author }}</p>
+  </div>
+  <span class="tile-icon sun" style="margin-left:auto">💡</span>
+</div>
+
 <div class="grid grid-3" style="margin-bottom:18px">
   <div class="card stat"><div class="stat-top"><span class="stat-label">Outstanding</span><span class="stat-icon coral">💳</span></div><span class="stat-value" style="font-size:1.5rem">{{ totals.outstanding|money }}</span><span class="stat-meta">due or overdue</span></div>
   <div class="card stat"><div class="stat-top"><span class="stat-label">Paid to date</span><span class="stat-icon teal">✅</span></div><span class="stat-value" style="font-size:1.5rem">{{ totals.paid|money }}</span><span class="stat-meta">across all children</span></div>

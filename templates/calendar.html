@@ -9,45 +9,75 @@
 
 <div class="grid grid-2-1">
   <div class="card">
-    <div class="card-head"><h2>What’s on</h2><span class="badge">{{ events|length }}</span></div>
-    <div class="calendar-list">
-      {% for e in events %}
-      <div class="cal-item">
-        <div class="cal-date"><span class="m">{{ e.start_at|shortdate }}</span><span class="d">{{ e.start_at[8:10] }}</span></div>
-        <div class="cal-body">
-          <strong>{{ e.title }}</strong>
-          <p>{{ e.start_at[11:16] }}{% if e.end_at %}–{{ e.end_at[11:16] }}{% endif %} · {{ e.location }} · {{ e.audience }}</p>
-          <p class="small muted">{{ e.description }}</p>
-          {% if e.requires_rsvp %}
-          <div class="cal-actions">
-            {% set response = rsvps.get(e.id) %}
-            <span class="tiny muted">RSVP:</span>
-            {% for value, label, cls in [('yes','Going','btn-teal'),('maybe','Maybe','btn-sun'),('no','Can’t make it','btn-ghost')] %}
-            <form method="post" action="{{ url_for('rsvp_event', event_id=e.id) }}">
-              <input type="hidden" name="response" value="{{ value }}">
-              <button class="btn btn-sm {{ cls if response != value else '' }}" type="submit" {% if response == value %}disabled{% endif %}>{{ label }}{% if response == value %} ✓{% endif %}</button>
-            </form>
-            {% endfor %}
-          </div>
-          {% endif %}
-        </div>
+    <div class="card-head cal-nav">
+      <div>
+        <h2>{{ current_month.strftime('%B %Y') }}</h2>
+        <p class="muted">Month view · {{ events|length }} event{{ '' if events|length == 1 else 's' }} this month</p>
       </div>
-      {% else %}
-      <div class="empty"><span class="empty-emoji">📅</span><strong>No events</strong><p>The calendar is clear.</p></div>
+      <div class="cal-nav-btns">
+        <a class="btn btn-soft btn-sm" href="{{ url_for('calendar_home', year=prev_month.year, month=prev_month.month) }}">‹ Prev</a>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('calendar_home') }}">Today</a>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('calendar_home', year=next_month.year, month=next_month.month) }}">Next ›</a>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-weekday">Mon</div><div class="cal-weekday">Tue</div><div class="cal-weekday">Wed</div><div class="cal-weekday">Thu</div><div class="cal-weekday">Fri</div><div class="cal-weekday">Sat</div><div class="cal-weekday">Sun</div>
+      {% for week in weeks %}
+        {% for cell in week %}
+        <div class="cal-cell {{ 'is-outside' if not cell.in_month else '' }} {{ 'is-today' if cell.is_today else '' }}">
+          <div class="cal-cell-day">{{ cell.date.day }}</div>
+          <div class="cal-cell-events">
+            {% for e in cell.events[:3] %}
+            <div class="cal-pill" title="{{ e.title }} · {{ e.start_at[11:16] }}">{{ e.start_at[11:16] }} {{ e.title }}</div>
+            {% endfor %}
+            {% if cell.events|length > 3 %}<div class="cal-more">+{{ cell.events|length - 3 }} more</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
       {% endfor %}
     </div>
   </div>
 
   <div class="stack">
     <div class="card">
+      <div class="card-head"><h2>This month</h2><span class="badge">{{ events|length }}</span></div>
+      <div class="calendar-list">
+        {% for e in events %}
+        <div class="cal-item">
+          <div class="cal-date"><span class="m">{{ e.start_at|shortdate }}</span><span class="d">{{ e.start_at[8:10] }}</span></div>
+          <div class="cal-body">
+            <strong>{{ e.title }}</strong>
+            <p>{{ e.start_at[11:16] }}{% if e.end_at %}–{{ e.end_at[11:16] }}{% endif %} · {{ e.location or 'Centre' }} · {{ e.audience }}</p>
+            <p class="small muted">{{ e.description }}</p>
+            {% if e.requires_rsvp %}
+            <div class="cal-actions">
+              {% set response = rsvps.get(e.id) %}
+              <span class="tiny muted">RSVP:</span>
+              {% for value, label, cls in [('yes','Going','btn-teal'),('maybe','Maybe','btn-sun'),('no','Can’t make it','btn-ghost')] %}
+              <form method="post" action="{{ url_for('rsvp_event', event_id=e.id) }}">
+                <input type="hidden" name="response" value="{{ value }}">
+                <button class="btn btn-sm {{ cls if response != value else '' }}" type="submit" {% if response == value %}disabled{% endif %}>{{ label }}{% if response == value %} ✓{% endif %}</button>
+              </form>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="empty"><span class="empty-emoji">📅</span><strong>No events this month</strong><p>Use the arrows to browse other months.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-head"><h2>Calendar notes</h2></div>
       <div class="list">
         <div class="list-row"><span class="tile-icon">📌</span><span class="grow"><strong>Permission slips</strong><small>Excursions need a separate consent record.</small></span></div>
         <div class="list-row"><span class="tile-icon teal">🔔</span><span class="grow"><strong>Reminders</strong><small>Guardian preferences and quiet hours apply.</small></span></div>
-        <div class="list-row"><span class="tile-icon sun">🗓️</span><span class="grow"><strong>Export</strong><small>Optional calendar export never includes child details.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🗓️</span><span class="grow"><strong>Month view</strong><small>Browse months with Prev/Next; Today jumps back.</small></span></div>
       </div>
     </div>
-    <div class="mascot-note"><span class="mascot">🐝</span><span><strong>Save the date</strong><br>The spring concert is a whole-centre favourite. Bring a picnic blanket.</span></div>
+    <div class="mascot-note"><span class="mascot">🐝</span><span><strong>Save the date</strong><br>Check the month grid for upcoming centre moments and RSVP early.</span></div>
   </div>
 </div>
 

@@ -7,6 +7,7 @@ restricted child play mode.
 
 from __future__ import annotations
 
+import calendar
 import json
 import os
 import re
@@ -84,6 +85,16 @@ INVOICE_STATUSES = {
     "paid": "Paid",
     "cancelled": "Cancelled",
 }
+
+FINANCE_QUOTES = [
+    ("A budget is telling your money where to go instead of wondering where it went.", "Dave Ramsey"),
+    ("The art is not in making money, but in keeping it.", "Proverb"),
+    ("Small savings today build big opportunities for little learners tomorrow.", "Live Kidz"),
+    ("Good financial records are the quiet backbone of a caring centre.", "Live Kidz"),
+    ("Plan carefully, spend wisely, and invest in what matters most — children.", "Live Kidz"),
+    ("Every rand accounted for is a promise kept to families.", "Live Kidz"),
+    ("Clarity in fees builds trust with families.", "Live Kidz"),
+]
 
 ATTENDANCE_LABELS = {
     "expected": "Expected",
@@ -2144,11 +2155,60 @@ def read_all_notifications():
 @login_required
 def calendar_home():
     user = current_user()
-    events = q("SELECT * FROM event WHERE centre_id=? ORDER BY start_at", (user["centre_id"],))
+    today = date.today()
+    try:
+        year = int(request.args.get("year", today.year))
+        month = int(request.args.get("month", today.month))
+        current_month = date(year, month, 1)
+    except (TypeError, ValueError):
+        current_month = date(today.year, today.month, 1)
+
+    prev_month = (current_month.replace(day=1) - timedelta(days=1)).replace(day=1)
+    next_month = (current_month.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+    cal = calendar.Calendar(firstweekday=0)
+    events = q(
+        "SELECT * FROM event WHERE centre_id=? ORDER BY start_at",
+        (user["centre_id"],),
+    )
+    events_by_day = {}
+    month_events = []
+    for e in events:
+        start = str(e["start_at"])[:10]
+        events_by_day.setdefault(start, []).append(e)
+        if start.startswith(current_month.strftime("%Y-%m")):
+            month_events.append(e)
+
+    weeks = []
+    for week in cal.monthdatescalendar(current_month.year, current_month.month):
+        week_cells = []
+        for day in week:
+            iso = day.isoformat()
+            week_cells.append({
+                "date": day,
+                "iso": iso,
+                "in_month": day.month == current_month.month,
+                "is_today": day == today,
+                "events": events_by_day.get(iso, []),
+            })
+        weeks.append(week_cells)
+
     rsvps = {r["event_id"]: r["response"] for r in q("SELECT * FROM event_rsvp WHERE user_id=?", (user["id"],))}
     can_create = user["role"] in ("centre_admin", "teacher")
     classes = q("SELECT * FROM classroom WHERE centre_id=? ORDER BY id", (user["centre_id"],))
-    return render_template("calendar.html", events=events, rsvps=rsvps, can_create=can_create, classes=classes)
+    return render_template(
+        "calendar.html",
+        events=month_events,
+        all_events=events,
+        weeks=weeks,
+        current_month=current_month,
+        prev_month=prev_month,
+        next_month=next_month,
+        today=today,
+        rsvps=rsvps,
+        can_create=can_create,
+        classes=classes,
+    )
 
 
 @app.post("/events")
@@ -2213,7 +2273,11 @@ def admin_finance():
         "JOIN invoice i ON i.id=p.invoice_id JOIN child c ON c.id=i.child_id LEFT JOIN user u ON u.id=p.recorded_by "
         "WHERE c.centre_id=? ORDER BY p.paid_at DESC LIMIT 12", (cid,)
     )
-    return render_template("admin/finance.html", invoices=invoices, totals=totals, plans=plans, payments=payments)
+    quote, quote_author = FINANCE_QUOTES[date.today().toordinal() % len(FINANCE_QUOTES)]
+    return render_template(
+        "admin/finance.html", invoices=invoices, totals=totals, plans=plans, payments=payments,
+        finance_quote=quote, finance_quote_author=quote_author,
+    )
 
 
 @app.post("/admin/finance/generate")
@@ -2318,7 +2382,11 @@ def parent_fees():
         "outstanding": sum(i["amount_cents"] for i in invoices if i["status"] in ("due", "overdue")),
         "paid": sum(i["amount_cents"] for i in invoices if i["status"] == "paid"),
     }
-    return render_template("parent/fees.html", invoices=invoices, totals=totals)
+    quote, quote_author = FINANCE_QUOTES[date.today().toordinal() % len(FINANCE_QUOTES)]
+    return render_template(
+        "parent/fees.html", invoices=invoices, totals=totals,
+        finance_quote=quote, finance_quote_author=quote_author,
+    )
 
 
 @app.post("/fees/<int:invoice_id>/pay")

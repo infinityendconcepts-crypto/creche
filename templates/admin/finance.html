@@ -7,6 +7,15 @@
   <form method="post" action="{{ url_for('generate_invoices') }}"><button class="btn" type="submit">＋ Generate this month’s invoices</button></form>
 </div>
 
+<div class="card finance-quote" style="margin-bottom:18px">
+  <div class="finance-quote-mark">“</div>
+  <div>
+    <p class="finance-quote-text">{{ finance_quote }}</p>
+    <p class="finance-quote-author">— {{ finance_quote_author }}</p>
+  </div>
+  <span class="tile-icon sun" style="margin-left:auto">💡</span>
+</div>
+
 <div class="grid grid-4" style="margin-bottom:18px">
   <div class="card stat"><div class="stat-top"><span class="stat-label">Billed</span><span class="stat-icon">🧾</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.billed|money }}</span><span class="stat-meta">all invoices</span></div>
   <div class="card stat"><div class="stat-top"><span class="stat-label">Collected</span><span class="stat-icon teal">✅</span></div><span class="stat-value" style="font-size:1.4rem">{{ totals.paid|money }}</span><span class="stat-meta">{{ ((totals.paid / totals.billed) * 100)|round|int if totals.billed else 0 }}% of billed</span></div>
