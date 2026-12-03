@@ -2,7 +2,7 @@
 {% block title %}Settings{% endblock %}
 {% block page_title %}Settings{% endblock %}
 {% block content %}
-<div class="page-head"><div><h2>Centre settings</h2><p>Centre profile, plan, fee schedules and security posture.</p></div><a class="btn btn-ghost" href="{{ url_for('admin_audit') }}">View audit log</a></div>
+<div class="page-head"><div><h2>Centre settings</h2><p>Centre profile, plan, fee schedules, security posture and privacy posture.</p></div><a class="btn btn-ghost" href="{{ url_for('admin_audit') }}">View audit log</a></div>
 
 <div class="grid grid-2-1">
   <div class="stack">
@@ -43,6 +43,19 @@
         <div class="list-row"><span class="tile-icon coral">⏳</span><span class="grow"><strong>Retention schedule</strong><small>Confirm retention periods with qualified local advice before launch.</small></span><span class="badge badge-warn">Review</span></div>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-head"><h2>POPIA & child data</h2><span class="badge badge-coral">Compliance</span></div>
+      <div class="list">
+        <div class="list-row"><span class="tile-icon purple">⚖️</span><span class="grow"><strong>Lawful processing grounds</strong><small>Legitimate care, early learning, legal obligation or child safeguarding basis identified per activity.</small></span><span class="badge badge-warn">Documented</span></div>
+        <div class="list-row"><span class="tile-icon">👨‍👩‍👧</span><span class="grow"><strong>Guardian authority</strong><small>Verified primary guardian and authorised pickup persons on every child record.</small></span><span class="badge badge-ok">Enforced</span></div>
+        <div class="list-row"><span class="tile-icon teal">🖼️</span><span class="grow"><strong>Media & photos</strong><small>Private storage only, short-lived private URLs, separate consent before any media use.</small></span><span class="badge badge-ok">Enforced</span></div>
+        <div class="list-row"><span class="tile-icon sun">🧒</span><span class="grow"><strong>Information minimisation</strong><small>Age-appropriate collection; teaching content minimised, no unnecessary identifiers kept.</small></span><span class="badge badge-ok">On</span></div>
+        <div class="list-row"><span class="tile-icon">🧾</span><span class="grow"><strong>Fee & billing data</strong><small>Financial records minimised to invoices, receipts and lawful collection references.</small></span><span class="badge badge-ok">On</span></div>
+        <div class="list-row"><span class="tile-icon coral">🚪</span><span class="grow"><strong>Retention & deletion</strong><small>Retain while enrolled, then erasure request workflow. Export before deletion.</small></span><span class="badge badge-warn">Review</span></div>
+      </div>
+      <div class="alert alert-coral" style="margin-top:14px"><span>⚖️</span><p><strong>POPIA & child data.</strong> Confirm lawful processing grounds, guardian authority and retention with qualified local advice before handling real records.</p></div>
+    </div>
   </div>
 
   <div class="stack">
@@ -68,7 +81,6 @@
       </div>
     </div>
 
-    <div class="alert alert-coral"><span>⚖️</span><p><strong>POPIA & child data.</strong> Confirm lawful processing grounds, guardian authority and retention with qualified local advice before handling real records.</p></div>
   </div>
 </div>
 {% endblock %}
