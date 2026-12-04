@@ -4,28 +4,38 @@
 {% block content %}
 <div class="page-head">
   <div><h2>Messages</h2><p>Private teacher–guardian conversations and class updates. No child-to-child messaging.</p></div>
+  <div class="page-head-actions"><button type="button" class="btn" id="open-compose">✉️ New message</button></div>
 </div>
 
-<div class="grid grid-2-1">
-  <div class="card flush">
-    <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Conversations</h2><p class="muted">{{ threads|length }} threads</p></div></div>
-    <div class="list" style="padding:0 20px">
-      {% for t in threads %}
-      <a class="list-row list-link" href="{{ url_for('thread_view', thread_id=t.id) }}">
-        <span class="avatar avatar-sm">{{ t.last_sender.split(' ')[0][:1] if t.last_sender else '💬' }}{{ t.last_sender.split(' ')[1][:1] if t.last_sender and t.last_sender.split(' ')|length > 1 else '' }}</span>
-        <span class="grow"><strong>{{ t.subject }}</strong><small>{{ t.last_sender or 'No messages' }}: {{ (t.last_body or '')[:64] }}{% if t.last_body and t.last_body|length > 64 %}…{% endif %}</small></span>
-        <span class="tiny muted nowrap">{{ t.last_at|shortdate if t.last_at else '' }}</span>
-      </a>
-      {% else %}
-      <div class="empty"><span class="empty-emoji">💬</span><strong>No conversations yet</strong><p>Start a private conversation with your child’s teacher.</p></div>
-      {% endfor %}
-    </div>
+<div class="card flush">
+  <div class="card-head card-pad" style="margin-bottom:0"><div><h2>Conversations</h2><p class="muted">{{ threads|length }} threads</p></div></div>
+  <div class="list" style="padding:0 20px">
+    {% for t in threads %}
+    <a class="list-row list-link" href="{{ url_for('thread_view', thread_id=t.id) }}">
+      <span class="avatar avatar-sm">{{ t.last_sender.split(' ')[0][:1] if t.last_sender else '💬' }}{{ t.last_sender.split(' ')[1][:1] if t.last_sender and t.last_sender.split(' ')|length > 1 else '' }}</span>
+      <span class="grow"><strong>{{ t.subject }}</strong><small>{{ t.last_sender or 'No messages' }}: {{ (t.last_body or '')[:64] }}{% if t.last_body and t.last_body|length > 64 %}…{% endif %}</small></span>
+      <span class="tiny muted nowrap">{{ t.last_at|shortdate if t.last_at else '' }}</span>
+    </a>
+    {% else %}
+    <div class="empty"><span class="empty-emoji">💬</span><strong>No conversations yet</strong><p>Start a private conversation with your child’s teacher.</p><button type="button" class="btn btn-soft" id="open-compose-empty" style="margin-top:14px">New message</button></div>
+    {% endfor %}
   </div>
+</div>
 
-  <div class="stack">
-    <div class="card">
-      <div class="card-head"><div><h2>New message</h2><p class="muted">Send a private message to one person or a group.</p></div></div>
-      <form method="post" action="{{ url_for('start_thread') }}" id="compose-message-form" class="compose-form">
+<div class="modal" id="compose-modal" hidden>
+  <div class="modal-scrim" data-compose-close></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow" style="margin-bottom:4px">Messages</p>
+        <h2 id="compose-title">New message</h2>
+        <p class="muted small">Send a private message to one person or a group.</p>
+      </div>
+      <button type="button" class="icon-btn" data-compose-close aria-label="Close">✕</button>
+    </div>
+
+    <form method="post" action="{{ url_for('start_thread') }}" id="compose-message-form" class="compose-form">
+      <div class="compose-grid">
         <div class="field">
           <label for="subject">Subject</label>
           <input class="input" id="subject" name="subject" placeholder="e.g. Amara’s reading progress" required>
@@ -33,91 +43,83 @@
 
         {% if user.role in ('centre_admin', 'teacher') %}
         <div class="field">
-          <label>Audience</label>
-          <div class="segmented" role="radiogroup" aria-label="Audience">
-            <label class="segmented-option"><input type="radio" name="audience" value="" checked><span>Selected people</span></label>
-            <label class="segmented-option"><input type="radio" name="audience" value="staff"><span>All staff</span></label>
-            <label class="segmented-option"><input type="radio" name="audience" value="parents"><span>All parents</span></label>
-            <label class="segmented-option"><input type="radio" name="audience" value="all"><span>Everyone</span></label>
-          </div>
-          <p class="form-note" id="audience-note">Pick specific people below, or choose a group.</p>
+          <label for="audience">Send to</label>
+          <select class="select" id="audience" name="audience">
+            <option value="">Selected people</option>
+            <option value="staff">All staff</option>
+            <option value="parents">All parents</option>
+            <option value="all">Everyone</option>
+          </select>
+          <p class="form-note" id="audience-note">Pick specific people, or choose a group.</p>
         </div>
         {% endif %}
+      </div>
 
-        <div class="field" id="recipient-picker">
-          <div class="row-between" style="margin-bottom:8px">
-            <label for="recipient-search" style="margin:0">Recipients</label>
+      <div class="field" id="recipient-picker-wrap">
+        <label for="recipient-search">To</label>
+        <div class="token-field" id="token-field">
+          <div class="token-chips" id="token-chips">
+            <span class="token-placeholder" id="token-placeholder">Search and add recipients…</span>
+          </div>
+          <div class="token-input-wrap">
+            <input class="token-input" id="recipient-search" type="text" placeholder="Type a name or role…" autocomplete="off">
             <span class="tiny muted" id="recipient-count">0 selected</span>
           </div>
-          <div class="recipient-picker">
-            <div class="recipient-picker-top">
-              <input class="input" id="recipient-search" type="search" placeholder="Search by name or role…" autocomplete="off">
-              <button type="button" class="btn btn-ghost btn-sm" id="recipient-clear">Clear</button>
-            </div>
-            <div class="recipient-list" id="recipient-list">
-              {% if user.role in ('centre_admin', 'teacher') %}
-                {% if staff %}
-                <div class="recipient-group">
-                  <div class="recipient-group-title">Staff</div>
-                  {% for p in staff %}
-                  <label class="recipient-option" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
-                    <input type="checkbox" name="recipient_ids" value="{{ p.id }}">
-                    <span class="avatar avatar-sm">{{ p.first_name|initials(p.last_name) }}</span>
-                    <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ role_labels[p.role] }}</small></span>
-                    <span class="recipient-check" aria-hidden="true"></span>
-                  </label>
-                  {% endfor %}
-                </div>
-                {% endif %}
-                {% if parents %}
-                <div class="recipient-group">
-                  <div class="recipient-group-title">Parents</div>
-                  {% for p in parents %}
-                  <label class="recipient-option" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
-                    <input type="checkbox" name="recipient_ids" value="{{ p.id }}">
-                    <span class="avatar avatar-sm">{{ p.first_name|initials(p.last_name) }}</span>
-                    <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ role_labels[p.role] }}</small></span>
-                    <span class="recipient-check" aria-hidden="true"></span>
-                  </label>
-                  {% endfor %}
-                </div>
-                {% endif %}
-              {% else %}
-                {% for p in people %}
-                <label class="recipient-option" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
-                  <input type="checkbox" name="recipient_ids" value="{{ p.id }}">
+          <div class="token-suggestions" id="token-suggestions">
+            {% if user.role in ('centre_admin', 'teacher') %}
+              {% if staff %}
+              <div class="suggestion-group" data-group="staff">
+                <div class="suggestion-group-title">Staff</div>
+                {% for p in staff %}
+                <button type="button" class="suggestion" data-id="{{ p.id }}" data-name="{{ p.first_name }} {{ p.last_name }}" data-role="{{ role_labels[p.role] }}" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
                   <span class="avatar avatar-sm">{{ p.first_name|initials(p.last_name) }}</span>
                   <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ role_labels[p.role] }}</small></span>
-                  <span class="recipient-check" aria-hidden="true"></span>
-                </label>
-                {% else %}
-                <div class="empty" style="padding:18px 12px"><p class="muted small">No recipients available.</p></div>
+                  <span class="suggestion-add">Add</span>
+                </button>
                 {% endfor %}
+              </div>
               {% endif %}
-              <div class="recipient-empty muted small" id="recipient-empty" hidden>No people match your search.</div>
-            </div>
+              {% if parents %}
+              <div class="suggestion-group" data-group="parents">
+                <div class="suggestion-group-title">Parents</div>
+                {% for p in parents %}
+                <button type="button" class="suggestion" data-id="{{ p.id }}" data-name="{{ p.first_name }} {{ p.last_name }}" data-role="{{ role_labels[p.role] }}" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
+                  <span class="avatar avatar-sm">{{ p.first_name|initials(p.last_name) }}</span>
+                  <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ role_labels[p.role] }}</small></span>
+                  <span class="suggestion-add">Add</span>
+                </button>
+                {% endfor %}
+              </div>
+              {% endif %}
+            {% else %}
+              {% for p in people %}
+              <button type="button" class="suggestion" data-id="{{ p.id }}" data-name="{{ p.first_name }} {{ p.last_name }}" data-role="{{ role_labels[p.role] }}" data-search="{{ (p.first_name ~ ' ' ~ p.last_name ~ ' ' ~ role_labels[p.role])|lower }}">
+                <span class="avatar avatar-sm">{{ p.first_name|initials(p.last_name) }}</span>
+                <span class="grow"><strong>{{ p.first_name }} {{ p.last_name }}</strong><small>{{ role_labels[p.role] }}</small></span>
+                <span class="suggestion-add">Add</span>
+              </button>
+              {% endfor %}
+            {% endif %}
+            <div class="recipient-empty muted small" id="recipient-empty" hidden>No people match your search.</div>
           </div>
-          <p class="form-note" id="recipient-note">{% if user.role in ('centre_admin', 'teacher') %}Search and select one or more people.{% else %}Select a staff member to message.{% endif %}</p>
         </div>
-
-        <div class="field">
-          <label for="body">Message</label>
-          <textarea class="textarea" id="body" name="body" placeholder="Write a private message…" required></textarea>
-        </div>
-        <button class="btn btn-block" type="submit">Send message</button>
-      </form>
-    </div>
-
-    <div class="alert alert-teal"><span>🔒</span><p><strong>Private by design.</strong> Messages are visible only to participants. Staff can escalate concerns to management.</p></div>
-
-    <div class="card">
-      <div class="card-head"><h2>Message tips</h2></div>
-      <div class="list">
-        <div class="list-row"><span class="tile-icon">🕒</span><span class="grow"><strong>Office hours</strong><small>Replies usually within one working day.</small></span></div>
-        <div class="list-row"><span class="tile-icon teal">📎</span><span class="grow"><strong>Attachments</strong><small>Photos require separate media consent.</small></span></div>
-        <div class="list-row"><span class="tile-icon sun">🌍</span><span class="grow"><strong>Language</strong><small>Translation drafts are available on request.</small></span></div>
+        <div id="recipient-hidden-inputs"></div>
+        <p class="form-note" id="recipient-note">{% if user.role in ('centre_admin', 'teacher') %}Type to search, then click a person to add them. You can add multiple recipients.{% else %}Type to search and select a staff member.{% endif %}</p>
       </div>
-    </div>
+
+      <div class="field">
+        <label for="body">Message</label>
+        <textarea class="textarea" id="body" name="body" rows="7" placeholder="Write your message…" required></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <span class="form-note">🔒 Private. Only participants can see this conversation.</span>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn-ghost" data-compose-close>Cancel</button>
+          <button class="btn" type="submit">Send message</button>
+        </div>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}
