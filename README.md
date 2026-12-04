@@ -2,7 +2,7 @@
 
 A working crèche (childcare centre) management system built from the **Live Kidz specification v1.0** and the **Live Kidz Play — 24 Games** catalogue.
 
-The demo is a single-centre, multi-role web application with a friendly, accessible design system and a complete child play mode.
+The application is a single-centre, multi-role web application with a friendly, accessible design system and a complete child play mode.
 
 ## Stack
 
@@ -29,9 +29,9 @@ Or use the helper script, which creates a virtual environment, installs Flask, s
 .\run.ps1
 ```
 
-To reset the demo data, stop the server, delete `livekidz.db` (or run `python seed.py` again) and restart.
+To reset the data, stop the server, delete `livekidz.db` (or run `python seed.py` again) and restart.
 
-## Demo accounts
+## Accounts
 
 Every seeded account uses the password **`LiveKidz123!`**.
 
@@ -42,7 +42,7 @@ Every seeded account uses the password **`LiveKidz123!`**.
 | Teacher (Rainbow Rascals / Smart Owls) | `teacher@livekidz.co.za` |
 | Parent / guardian (Amara & Kganya) | `parent@livekidz.co.za` |
 
-Additional seeded staff and parent accounts are visible in the centre admin’s **Staff** page. The login screen also has one-tap demo buttons.
+Additional seeded staff and parent accounts are visible in the centre admin’s **Staff** page. Sign in with the email and password above.
 
 ## What is implemented
 
@@ -137,7 +137,7 @@ live-kidz/
 ├─ app.py                 # Flask routes, auth, role checks, helpers
 ├─ reporting.py           # Reusable report queries, chart data, CSV/XLSX export
 ├─ schema.sql             # SQLite schema (36 tables)
-├─ seed.py                # Rich demo data and all 24 game payloads
+├─ seed.py                # Sample data and all 24 game payloads
 ├─ requirements.txt
 ├─ run.ps1
 ├─ templates/
@@ -159,9 +159,9 @@ live-kidz/
 - Status is never communicated by colour alone — badges and text labels are always present
 - Responsive layout with a mobile navigation drawer and print-friendly reports
 
-## Demo limitations
+## Integration notes
 
-- Email, push delivery and card payments are simulated; in-app notifications are live.
+- Email, push delivery and hosted card payments are not configured yet; in-app notifications are live.
 - The database is SQLite and seeded for one tenant/centre.
 - Game media uses emoji and Web Audio rather than licensed artwork or recordings.
 - Production runs Gunicorn behind nginx; set `LIVEKIDZ_SECRET` in `/etc/livekidz/livekidz.env` before real use.

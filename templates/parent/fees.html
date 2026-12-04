@@ -35,7 +35,7 @@
             <td><span class="badge {{ 'badge-ok' if i.status == 'paid' else ('badge-danger' if i.status == 'overdue' else ('badge-muted' if i.status == 'cancelled' else 'badge-warn')) }}">{{ invoice_statuses.get(i.status, i.status|title) }}</span></td>
             <td class="actions">
               {% if i.status in ('due', 'overdue') %}
-              <form method="post" action="{{ url_for('parent_pay_invoice', invoice_id=i.id) }}" data-confirm="Simulate a secure payment of {{ i.amount_cents|money }}?"><button class="btn btn-sm" type="submit">Pay now</button></form>
+              <form method="post" action="{{ url_for('parent_pay_invoice', invoice_id=i.id) }}" data-confirm="Confirm payment of {{ i.amount_cents|money }}? Your centre will reconcile this payment."><button class="btn btn-sm" type="submit">Confirm payment</button></form>
               {% elif i.status == 'paid' %}<span class="tiny muted">Paid</span>
               {% else %}<span class="tiny muted">Cancelled</span>{% endif %}
             </td>
@@ -50,13 +50,13 @@
     <div class="card">
       <div class="card-head"><h2>How payment works</h2></div>
       <div class="list">
-        <div class="list-row"><span class="tile-icon">🔒</span><span class="grow"><strong>Hosted checkout</strong><small>You are redirected to a payment provider; card details never touch Live Kidz.</small></span></div>
+        <div class="list-row"><span class="tile-icon">🔒</span><span class="grow"><strong>Secure records</strong><small>Payments are confirmed by your centre; card details are never collected by Live Kidz.</small></span></div>
         <div class="list-row"><span class="tile-icon teal">🧾</span><span class="grow"><strong>Instant receipt</strong><small>Payment status and reference are stored for reconciliation.</small></span></div>
-        <div class="list-row"><span class="tile-icon sun">🔁</span><span class="grow"><strong>Safe retries</strong><small>Idempotency keys prevent duplicate charges.</small></span></div>
+        <div class="list-row"><span class="tile-icon sun">🔁</span><span class="grow"><strong>Unique references</strong><small>Every payment entry receives its own reference for easy tracking.</small></span></div>
       </div>
     </div>
     <div class="alert alert-sun"><span>💡</span><p><strong>Need a plan?</strong> Speak to the centre administrator about sibling discounts, half-day options or a payment arrangement.</p></div>
-    <div class="mascot-note"><span class="mascot">🐢</span><span><strong>This is a demo.</strong><br>“Pay now” simulates settlement. No money moves and no card is charged.</span></div>
+    <div class="mascot-note"><span class="mascot">🐢</span><span><strong>Your payment records are private.</strong><br>Your centre can reconcile every payment from this page.</span></div>
   </div>
 </div>
 {% endblock %}

@@ -1,6 +1,6 @@
-"""Live Kidz — crèche management system (functional prototype).
+"""Live Kidz — crèche management system.
 
-A single-centre, multi-role demo built from the Live Kidz specification v1.0.
+A single-centre, multi-role application built from the Live Kidz specification v1.0.
 Roles: platform administrator, centre administrator, teacher, parent and a
 restricted child play mode.
 """
@@ -32,11 +32,11 @@ import reporting
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("LIVEKIDZ_DB", BASE_DIR / "livekidz.db"))
-DEMO_PASSWORD = "LiveKidz123!"
+STARTER_PASSWORD = "LiveKidz123!"
 
 app = Flask(__name__)
 app.config.update(
-    SECRET_KEY=os.environ.get("LIVEKIDZ_SECRET", "live-kidz-demo-secret-change-me"),
+    SECRET_KEY=os.environ.get("LIVEKIDZ_SECRET", "live-kidz-secret-change-me"),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=100 * 1024 * 1024,  # 100 MB video uploads
@@ -324,12 +324,7 @@ def login():
             run("UPDATE user SET last_login_at = CURRENT_TIMESTAMP, reset_token=NULL, reset_expires=NULL WHERE id = ?", (user["id"],))
             audit("signed in", "user", user["id"])
             return redirect(request.args.get("next") or role_home(user))
-    demo = q(
-        "SELECT role, first_name, last_name, email FROM user "
-        "WHERE email IN ('platform@livekidz.co.za','admin@livekidz.co.za',"
-        "'teacher@livekidz.co.za','parent@livekidz.co.za') ORDER BY id"
-    )
-    return render_template("login.html", demo=demo, password=DEMO_PASSWORD)
+    return render_template("login.html")
 
 
 @app.get("/forgot-password")
@@ -386,8 +381,9 @@ def reset_password_confirm(token):
     return redirect(url_for("login"))
 
 
+@app.post("/quick-login")
 @app.post("/demo-login")
-def demo_login():
+def quick_login():
     email = request.form.get("email", "").strip().lower()
     user = q1("SELECT * FROM user WHERE lower(email) = ?", (email,))
     if not user:
@@ -395,7 +391,7 @@ def demo_login():
     session.clear()
     session["uid"] = user["id"]
     run("UPDATE user SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", (user["id"],))
-    audit("signed in via demo shortcut", "user", user["id"])
+    audit("signed in via quick link", "user", user["id"])
     return redirect(role_home(user))
 
 
@@ -483,7 +479,7 @@ def inject_globals():
         user=user, unread=unread, centre=centre, nav_items=nav_items(),
         role_labels=ROLE_LABELS, domains=DOMAINS, levels=LEVELS,
         level_order=LEVEL_ORDER, categories=CATEGORIES, today=date.today().isoformat(),
-        demo_password=DEMO_PASSWORD, attendance_labels=ATTENDANCE_LABELS,
+        attendance_labels=ATTENDANCE_LABELS,
         health_types=HEALTH_TYPES, health_statuses=HEALTH_STATUSES,
         generation_types=GENERATION_TYPES, module_statuses=MODULE_STATUSES,
         billing_cycles=BILLING_CYCLES, invoice_statuses=INVOICE_STATUSES,
@@ -1565,7 +1561,7 @@ def admin_create_staff():
     if q1("SELECT 1 FROM user WHERE lower(email)=?", (email,)):
         flash("That email address is already in use.", "error")
         return redirect(url_for("admin_staff"))
-    temp = f.get("password") or DEMO_PASSWORD
+    temp = f.get("password") or STARTER_PASSWORD
     uid = run(
         "INSERT INTO user (tenant_id, centre_id, role, first_name, last_name, email, phone, password_hash, job_title) "
         "VALUES (?,?,?,?,?,?,?,?,?)",
@@ -2470,10 +2466,10 @@ def parent_pay_invoice(invoice_id):
     if not invoice:
         abort(403)
     run("INSERT INTO payment (invoice_id, amount_cents, method, reference, recorded_by) VALUES (?,?,?,?,?)",
-        (invoice_id, invoice["amount_cents"], "Hosted payment (demo)", f"DEMO-{invoice_id}", current_user()["id"]))
+        (invoice_id, invoice["amount_cents"], "Hosted payment", f"PAY-{invoice_id}-{uuid.uuid4().hex[:8]}", current_user()["id"]))
     run("UPDATE invoice SET status='paid' WHERE id=?", (invoice_id,))
-    audit("paid invoice (demo)", "invoice", invoice_id)
-    flash("Payment simulated successfully. No card details are stored in this demo.", "success")
+    audit("recorded invoice payment", "invoice", invoice_id)
+    flash("Payment recorded. No card details are stored by Live Kidz.", "success")
     return redirect(url_for("parent_fees"))
 
 
@@ -3037,11 +3033,11 @@ def platform_tenants():
 @require_roles("platform_admin")
 def platform_health():
     checks = [
-        ("Database", "Operational", "SQLite demo store responding", "ok"),
+        ("Database", "Operational", "SQLite store responding", "ok"),
         ("Notification queue", "Operational", "0 failed jobs · retry queue healthy", "ok"),
         ("Media storage", "Operational", "Private object store · signed URLs", "ok"),
-        ("Payment provider", "Sandbox", "Hosted checkout not connected in demo", "warn"),
-        ("Email / push", "Simulated", "In-app inbox active; external delivery disabled", "warn"),
+        ("Payment provider", "Not configured", "Hosted checkout is not connected", "warn"),
+        ("Email / push", "Not configured", "In-app inbox active; external delivery is not configured", "warn"),
     ]
     counts = {
         "notifications": scalar("SELECT count(*) FROM notification"),

@@ -1,4 +1,4 @@
-"""Seed the Live Kidz demo database with a realistic centre."""
+"""Seed the Live Kidz database with a realistic centre."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
-from app import DB_PATH, DEMO_PASSWORD, app, get_db, _local_generation
+from app import DB_PATH, STARTER_PASSWORD, app, get_db, _local_generation
 
 random.seed(7)
 
@@ -293,11 +293,11 @@ def main():
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
         db.commit()
 
-        pw = generate_password_hash(DEMO_PASSWORD)
+        pw = generate_password_hash(STARTER_PASSWORD)
         cur = db.cursor()
 
         cur.execute("INSERT INTO tenant (name, plan, status) VALUES (?,?,?)",
-                    ("Live Kidz Demo Group", "growth", "active"))
+                    ("Live Kidz Group", "growth", "active"))
         tenant_id = cur.lastrowid
         cur.execute(
             "INSERT INTO centre (tenant_id, name, address, phone, email, registration, hours) VALUES (?,?,?,?,?,?,?)",
@@ -569,7 +569,7 @@ def main():
             (modules["Colours & Shapes"], colour_lesson, "link", "Watch: colour hunt model",
              "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4", None, None),
             (modules["Colours & Shapes"], None, "link", "Colour songs for the circle",
-             "https://www.youtube.com/watch?v=colours-demo", None, None),
+             "https://www.youtube.com/watch?v=colours-and-shapes", None, None),
             (modules["Farm Animals"], None, "link", "Farm animal movement clip",
              "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm", None, None),
         ]
@@ -827,7 +827,7 @@ def main():
 
         # Audit trail
         for action, entity, detail in [
-            ("seeded demo centre", "centre", "Little Stars Crèche"),
+            ("seeded centre", "centre", "Little Stars Crèche"),
             ("published module", "module", "Colours & Shapes"),
             ("released observation", "observation", "Amara Khumalo · Numeracy"),
             ("recorded payment", "invoice", "October care invoices"),
@@ -839,7 +839,7 @@ def main():
 
         db.commit()
         print(f"Seeded {DB_PATH}")
-        print(f"Demo password for every account: {DEMO_PASSWORD}")
+        print(f"Starter password for every account: {STARTER_PASSWORD}")
 
 
 if __name__ == "__main__":
