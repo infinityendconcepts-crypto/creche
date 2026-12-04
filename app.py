@@ -11,6 +11,7 @@ import calendar
 import json
 import os
 import re
+import secrets
 import sqlite3
 import uuid
 from datetime import date, datetime, timedelta
@@ -165,6 +166,24 @@ def ensure_fee_plan_status_column():
 ensure_fee_plan_status_column()
 
 
+def ensure_password_reset_columns():
+    """Lightweight migration for password reset token storage."""
+    if not DB_PATH.exists():
+        return
+    with sqlite3.connect(DB_PATH) as conn:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "user" not in tables:
+            return
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(user)")}
+        if "reset_token" not in columns:
+            conn.execute("ALTER TABLE user ADD COLUMN reset_token TEXT")
+        if "reset_expires" not in columns:
+            conn.execute("ALTER TABLE user ADD COLUMN reset_expires TEXT")
+
+
+ensure_password_reset_columns()
+
+
 def parse_money_to_cents(value):
     """Parse a friendly currency input such as 'R 3,200.50' into cents."""
     raw = re.sub(r"[^\d.,]", "", str(value or ""))
@@ -302,7 +321,7 @@ def login():
         else:
             session.clear()
             session["uid"] = user["id"]
-            run("UPDATE user SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", (user["id"],))
+            run("UPDATE user SET last_login_at = CURRENT_TIMESTAMP, reset_token=NULL, reset_expires=NULL WHERE id = ?", (user["id"],))
             audit("signed in", "user", user["id"])
             return redirect(request.args.get("next") or role_home(user))
     demo = q(
@@ -311,6 +330,60 @@ def login():
         "'teacher@livekidz.co.za','parent@livekidz.co.za') ORDER BY id"
     )
     return render_template("login.html", demo=demo, password=DEMO_PASSWORD)
+
+
+@app.get("/forgot-password")
+def forgot_password():
+    return render_template("forgot_password.html")
+
+
+@app.post("/forgot-password")
+def forgot_password_request():
+    email = request.form.get("email", "").strip().lower()
+    user = q1("SELECT * FROM user WHERE lower(email) = ?", (email,))
+    generic = "If that email is registered, a password reset link has been requested."
+    if user:
+        token = secrets.token_urlsafe(24)
+        expires = datetime.now() + timedelta(minutes=60)
+        run(
+            "UPDATE user SET reset_token=?, reset_expires=? WHERE id=?",
+            (token, expires.isoformat(timespec="seconds"), user["id"]),
+        )
+        audit("requested password reset", "user", user["id"], email)
+        flash(generic, "info")
+        return redirect(url_for("reset_password", token=token))
+    flash(generic, "info")
+    return render_template("forgot_password.html")
+
+
+@app.get("/reset-password/<token>")
+def reset_password(token):
+    user = q1("SELECT * FROM user WHERE reset_token=?", (token,))
+    valid = bool(user) and bool(user["reset_expires"]) and datetime.fromisoformat(str(user["reset_expires"])) > datetime.now()
+    return render_template("reset_password.html", token=token, valid=bool(valid))
+
+
+@app.post("/reset-password/<token>")
+def reset_password_confirm(token):
+    user = q1("SELECT * FROM user WHERE reset_token=?", (token,))
+    valid = bool(user) and bool(user["reset_expires"]) and datetime.fromisoformat(str(user["reset_expires"])) > datetime.now()
+    password = request.form.get("password", "")
+    if not valid:
+        flash("This password reset link is invalid or has expired.", "error")
+        return redirect(url_for("reset_password", token=token))
+    if len(password) < 8:
+        flash("Password must be at least 8 characters long.", "error")
+        return redirect(url_for("reset_password", token=token))
+    if password != request.form.get("confirm", ""):
+        flash("New passwords do not match.", "error")
+        return redirect(url_for("reset_password", token=token))
+    run(
+        "UPDATE user SET password_hash=?, reset_token=NULL, reset_expires=NULL WHERE id=?",
+        (generate_password_hash(password), user["id"]),
+    )
+    audit("password reset completed", "user", user["id"], token)
+    flash("Password updated successfully. You can sign in now.", "success")
+    return redirect(url_for("login"))
 
 
 @app.post("/demo-login")
