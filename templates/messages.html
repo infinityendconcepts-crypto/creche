@@ -26,11 +26,34 @@
     <div class="card">
       <div class="card-head"><h2>New conversation</h2></div>
       <form method="post" action="{{ url_for('start_thread') }}">
-        <div class="field"><label>To</label>
-          <select class="select" name="recipient_id" required>
-            <option value="">Choose a person…</option>
-            {% for p in people %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }} · {{ role_labels[p.role] }}</option>{% endfor %}
+        {% if user.role in ('centre_admin', 'teacher') %}
+        <div class="field">
+          <label>Quick audience</label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <label class="chip" style="cursor:pointer"><input type="radio" name="audience" value="" checked> Selected people</label>
+            <label class="chip" style="cursor:pointer"><input type="radio" name="audience" value="staff"> All staff</label>
+            <label class="chip" style="cursor:pointer"><input type="radio" name="audience" value="parents"> All parents</label>
+            <label class="chip" style="cursor:pointer"><input type="radio" name="audience" value="all"> Everyone</label>
+          </div>
+          <p class="form-note" style="margin-top:6px">Use a quick audience for bulk messages, or pick specific people below.</p>
+        </div>
+        {% endif %}
+
+        <div class="field">
+          <label for="recipient_ids">To</label>
+          <select class="select" id="recipient_ids" name="recipient_ids" multiple size="8" {% if user.role == 'parent' %}required{% endif %}>
+            {% if user.role in ('centre_admin', 'teacher') %}
+              <optgroup label="Staff">
+                {% for p in staff %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }} · {{ role_labels[p.role] }}</option>{% endfor %}
+              </optgroup>
+              <optgroup label="Parents">
+                {% for p in parents %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }} · {{ role_labels[p.role] }}</option>{% endfor %}
+              </optgroup>
+            {% else %}
+              {% for p in people %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }} · {{ role_labels[p.role] }}</option>{% endfor %}
+            {% endif %}
           </select>
+          <p class="form-note" style="margin-top:6px">{% if user.role in ('centre_admin', 'teacher') %}Hold Ctrl (Windows) to select multiple people.{% else %}Select a staff member to message.{% endif %}</p>
         </div>
         <div class="field"><label>Subject</label><input class="input" name="subject" placeholder="e.g. Amara’s reading progress" required></div>
         <div class="field"><label>Message</label><textarea class="textarea" name="body" placeholder="Write a private message…" required></textarea></div>

@@ -2098,29 +2098,69 @@ def messages_home():
     )
     if user["role"] == "parent":
         people = [p for p in people if p["role"] in ("teacher", "centre_admin")]
-    return render_template("messages.html", threads=threads, people=people)
+    staff = [p for p in people if p["role"] in ("teacher", "centre_admin")]
+    parents = [p for p in people if p["role"] == "parent"]
+    return render_template("messages.html", threads=threads, people=people, staff=staff, parents=parents)
 
 
 @app.post("/messages")
 @login_required
 def start_thread():
     user = current_user()
-    recipient_id = request.form.get("recipient_id", type=int)
+    recipient_ids = request.form.getlist("recipient_ids", type=int)
+    single = request.form.get("recipient_id", type=int)
+    if single:
+        recipient_ids.append(single)
+    # Quick audience targets (admins/staff tools)
+    audience = request.form.get("audience", "").strip()
+    if audience in ("staff", "parents", "all") and user["role"] in ("centre_admin", "teacher"):
+        rows = q(
+            "SELECT id, role FROM user WHERE centre_id=? AND id<>? AND status='active'",
+            (user["centre_id"], user["id"]),
+        )
+        for row in rows:
+            if audience == "all":
+                recipient_ids.append(row["id"])
+            elif audience == "staff" and row["role"] in ("teacher", "centre_admin"):
+                recipient_ids.append(row["id"])
+            elif audience == "parents" and row["role"] == "parent":
+                recipient_ids.append(row["id"])
+
+    # de-dupe while preserving order
+    seen = set()
+    cleaned = []
+    for rid in recipient_ids:
+        if rid and rid != user["id"] and rid not in seen:
+            seen.add(rid)
+            cleaned.append(rid)
+    recipient_ids = cleaned
+
     subject = request.form.get("subject", "").strip() or "New conversation"
     body = request.form.get("body", "").strip()
-    if not recipient_id or not body:
-        flash("Choose a recipient and write a message.", "error")
+    if not recipient_ids or not body:
+        flash("Choose at least one recipient and write a message.", "error")
         return redirect(url_for("messages_home"))
-    recipient = q1("SELECT * FROM user WHERE id=? AND centre_id=?", (recipient_id, user["centre_id"]))
-    if not recipient:
+
+    recipients = q(
+        f"SELECT * FROM user WHERE centre_id=? AND status='active' AND id IN ({','.join('?' * len(recipient_ids))})",
+        (user["centre_id"], *recipient_ids),
+    )
+    if len(recipients) != len(recipient_ids):
         abort(403)
+
+    if user["role"] == "parent":
+        if any(r["role"] not in ("teacher", "centre_admin") for r in recipients):
+            abort(403)
+
     tid = run("INSERT INTO message_thread (centre_id, subject, created_by) VALUES (?,?,?)",
               (user["centre_id"], subject, user["id"]))
     run("INSERT INTO thread_participant (thread_id, user_id) VALUES (?,?)", (tid, user["id"]))
-    run("INSERT INTO thread_participant (thread_id, user_id) VALUES (?,?)", (tid, recipient_id))
+    for r in recipients:
+        run("INSERT OR IGNORE INTO thread_participant (thread_id, user_id) VALUES (?,?)", (tid, r["id"]))
     run("INSERT INTO message (thread_id, sender_id, body) VALUES (?,?,?)", (tid, user["id"], body))
-    notify([recipient_id], f"New message from {user['first_name']}", subject, url_for("thread_view", thread_id=tid), "message")
-    audit("started conversation", "thread", tid, subject)
+    notify([r["id"] for r in recipients], f"New message from {user['first_name']}", subject, url_for("thread_view", thread_id=tid), "message")
+    audit("started conversation", "thread", tid, f"{subject} ({len(recipients)} recipients)")
+    flash(f"Message sent to {len(recipients)} recipient{'s' if len(recipients) != 1 else ''}.", "success")
     return redirect(url_for("thread_view", thread_id=tid))
 
 

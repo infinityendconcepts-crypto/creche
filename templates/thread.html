@@ -3,7 +3,7 @@
 {% block page_title %}Conversation{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h2>{{ thread.subject }}</h2><p class="muted">Private conversation · started {{ thread.created_at|shortdate }}</p></div>
+  <div><h2>{{ thread.subject }}</h2><p class="muted">Private conversation · {{ people|length }} participants · started {{ thread.created_at|shortdate }}</p></div>
   <a class="btn btn-ghost" href="{{ url_for('messages_home') }}">All messages</a>
 </div>
 
