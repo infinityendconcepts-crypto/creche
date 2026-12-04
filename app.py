@@ -41,6 +41,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=100 * 1024 * 1024,  # 100 MB video uploads
 )
+ASSET_VERSION = os.environ.get("LIVEKIDZ_ASSET_VERSION", "20261204-2")
 
 VIDEO_UPLOAD_DIR = BASE_DIR / "uploads" / "videos"
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".ogg", ".mov", ".m4v"}
@@ -484,7 +485,7 @@ def inject_globals():
         generation_types=GENERATION_TYPES, module_statuses=MODULE_STATUSES,
         billing_cycles=BILLING_CYCLES, invoice_statuses=INVOICE_STATUSES,
         video_extensions=", ".join(sorted(VIDEO_EXTENSIONS)), ai_enabled=bool(AI_API_KEY),
-        is_direct_video=is_direct_video,
+        is_direct_video=is_direct_video, asset_version=ASSET_VERSION,
     )
 
 
