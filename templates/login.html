@@ -59,19 +59,7 @@
         <button class="btn btn-block btn-lg" type="submit">Sign in securely</button>
       </form>
 
-      <div class="auth-divider">or explore a demo role</div>
-      <div class="demo-grid">
-        {% for d in demo %}
-        <form method="post" action="{{ url_for('demo_login') }}">
-          <input type="hidden" name="email" value="{{ d.email }}">
-          <button class="demo-btn" type="submit" style="width:100%">
-            <span class="demo-emoji" aria-hidden="true">{{ '🛰️' if d.role == 'platform_admin' else ('🏫' if d.role == 'centre_admin' else ('👩‍🏫' if d.role == 'teacher' else '👨‍👩‍👧')) }}</span>
-            <span>{{ d.first_name }} {{ d.last_name }}<small>{{ role_labels[d.role] }}</small></span>
-          </button>
-        </form>
-        {% endfor %}
-      </div>
-      <p class="auth-foot">Demo password for every account: <code>{{ password }}</code><br>This prototype stores data locally and is not for real child records.</p>
+      <p class="auth-foot">Demo access uses the shared password below.<br>This prototype stores data locally and is not for real child records.</p>
     </div>
   </section>
 </div>
